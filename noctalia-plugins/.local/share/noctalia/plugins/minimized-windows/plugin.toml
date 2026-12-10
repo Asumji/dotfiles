@@ -6,11 +6,11 @@
 # [[widget]] draws the icons; the [[layer]] draws the hover preview below the bar.
 # Snapshots are written by ~/.config/hypr/scripts/minimize-window.sh.
 
-id = "timo/minimized-windows"
+id = "asumji/minimized-windows"
 name = "Minimized Windows"
 version = "1.0.0"
 plugin_api = 36
-author = "timo"
+author = "Asumji"
 license = "MIT"
 icon = "app-window"
 description = "Icons for minimized Hyprland windows with snapshot preview and click to restore"

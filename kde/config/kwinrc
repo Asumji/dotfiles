@@ -7,7 +7,7 @@ Rows=1
 EdgeBarrier=0
 
 [Effect-blur]
-BlurStrength=10
+BlurStrength=3
 NoiseStrength=2
 
 [Plugins]
