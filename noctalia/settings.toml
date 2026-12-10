@@ -102,32 +102,30 @@ widget_order = [ "lockscreen-login-box@DP-1", "lockscreen-login-box@HDMI-A-2", "
         show_weather = true
 
 [plugins]
-enabled = [ "jamesfeeder/special-workspaces" ]
+enabled = [ "jamesfeeder/special-workspaces", "noctalia/screen_recorder" ]
 
 [theme]
 builtin = "Noctalia"
 community_palette = "Oxocarbon"
-mode = "dark"
 source = "wallpaper"
-wallpaper_scheme = "m3-content"
 
 [wallpaper]
-directory = "/home/timo/Downloads"
+directory = "/home/timo/Pictures/Wallpapers"
 
     [wallpaper.default]
-    path = "/home/timo/Downloads/207.jpg"
+    path = "/home/timo/Pictures/Wallpapers/207.jpg"
 
     [wallpaper.last]
-    path = "/home/timo/Downloads/207.jpg"
+    path = "/home/timo/Pictures/Wallpapers/207.jpg"
 
     [wallpaper.monitors.DP-1]
-    path = "/home/timo/Downloads/207.jpg"
+    path = "/home/timo/Pictures/Wallpapers/207.jpg"
 
     [wallpaper.monitors.DP-2]
-    path = "/home/timo/Downloads/207.jpg"
+    path = "/home/timo/Pictures/Wallpapers/207.jpg"
 
     [wallpaper.monitors.HDMI-A-2]
-    path = "/home/timo/Downloads/207.jpg"
+    path = "/home/timo/Pictures/Wallpapers/207.jpg"
 
 [widget.network]
 show_label = false
