@@ -1,0 +1,10 @@
+[Common]
+OutlineEnabled=true
+OutlineIntensity=OutlineMedium
+RoundedCorners=true
+ShadowSize=ShadowVeryLarge
+ShadowStrength=140
+
+[Windeco]
+DrawBorderOnMaximizedWindows=false
+DrawTitleBarSeparator=false
