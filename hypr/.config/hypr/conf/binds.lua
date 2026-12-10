@@ -77,6 +77,17 @@ hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
+-- Move the active window with mainMod + SHIFT + arrow keys: swaps places with its neighbours,
+-- and at the edge of a screen it moves on to the monitor in that direction.
+-- Which monitor is "up/down/left/right" comes from the positions in monitor.lua; there is no
+-- wrap-around, at the outer edge nothing happens.
+-- A window moved onto a monitor with a fullscreen app takes that app out of fullscreen
+-- (handled in scripts/move-window.sh, so popups/notifications don't affect fullscreen).
+hl.bind(mainMod .. " + SHIFT + left",  hl.dsp.exec_cmd("~/.config/hypr/scripts/move-window.sh l"))
+hl.bind(mainMod .. " + SHIFT + right", hl.dsp.exec_cmd("~/.config/hypr/scripts/move-window.sh r"))
+hl.bind(mainMod .. " + SHIFT + up",    hl.dsp.exec_cmd("~/.config/hypr/scripts/move-window.sh u"))
+hl.bind(mainMod .. " + SHIFT + down",  hl.dsp.exec_cmd("~/.config/hypr/scripts/move-window.sh d"))
+
 -- Resize the active window with mainMod + CTRL + arrow keys (hold to keep resizing)
 hl.bind(mainMod .. " + CTRL + left",  hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true })
 hl.bind(mainMod .. " + CTRL + right", hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeating = true })

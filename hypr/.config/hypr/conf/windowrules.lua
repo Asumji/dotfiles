@@ -36,10 +36,10 @@ hl.window_rule({
     no_anim     = true,
 })
 
--- Size Bongo Cat to the whole monitor the cursor is on when it opens
+-- When Bongo Cat opens, put it on screen 3 (counted from left to right) and fill that screen
 -- (move it to screen N later with SUPER + SHIFT + N while it's focused, see binds.lua)
 hl.on("window.open", function(w)
     if w and w.class == "BongoCat.x86_64" then
-        hl.exec_cmd("~/.config/hypr/scripts/bongocat-fit.sh")
+        hl.exec_cmd("~/.config/hypr/scripts/bongocat-fit.sh 3")
     end
 end)

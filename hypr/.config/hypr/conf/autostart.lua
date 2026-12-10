@@ -1,4 +1,7 @@
 hl.on("hyprland.start", function () 
+    -- Focus the main monitor (MSI) first, so the apps below open there
+    hl.dispatch(hl.dsp.focus({ monitor = "HDMI-A-2" }))
+
     hl.exec_cmd("/usr/lib/pam_kwallet_init") -- unlock KWallet with the login password (keyring for Claude, browsers etc.)
     hl.exec_cmd("noctalia")
     -- hl.exec_cmd("~/.config/hypr/scripts/steam-desktop-sync.sh") -- only needed for Flatpak Steam; native Steam makes its own menu entries
