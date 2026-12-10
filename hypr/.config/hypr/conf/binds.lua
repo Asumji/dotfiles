@@ -112,6 +112,22 @@ for i = 1, 10 do
     end)
 end
 
+---- Bongo Cat: toggle no_focus ----
+-- Super + AltGr (ISO_Level3_Shift, Hyprland calls it MOD5) + . toggles no_focus on the
+-- Bongo Cat window, no matter which window is focused, so clicks and keyboard focus can't
+-- land on it by accident. Press it again to make it interactive again.
+-- Does nothing if Bongo Cat isn't running.
+local bongocat = "class:^(BongoCat\\.x86_64)$"
+local bongo_nofocus = false -- resets to "interactive" on hyprctl reload / login
+hl.bind(mainMod .. " + MOD5 + period", function()
+    if not hl.get_window(bongocat) then
+        bongo_nofocus = false -- a freshly started Bongo Cat is focusable again
+        return
+    end
+    bongo_nofocus = not bongo_nofocus
+    hl.dispatch(hl.dsp.window.set_prop({ prop = "no_focus", value = bongo_nofocus and "1" or "0", window = bongocat }))
+end)
+
 -- Scroll through existing workspaces with mainMod + scroll
 hl.bind(mainMod .. "+mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mainMod .. "+mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
