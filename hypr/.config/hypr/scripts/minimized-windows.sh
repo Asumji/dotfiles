@@ -1,20 +1,42 @@
 #!/bin/sh
-# Mute windows while they are minimized (in the special:minimized workspace).
-#
-# Runs in the background (started from conf/autostart.lua) and listens to Hyprland's events:
-#   - a window moves into special:minimized  -> mute its audio streams
-#   - it moves anywhere else (restored)      -> unmute the streams this script muted
-#   - a minimized app starts a new sound     -> mute that stream too
-# Opening the minimized drawer only shows the windows, it doesn't move them, so they stay muted.
+# Background helper for minimized windows (started from conf/autostart.lua).
+# Replaces minimize-audio.sh. Listens to Hyprland's events and:
+#   - mutes a window's audio while it is in special:minimized, unmutes it when restored
+#     (also mutes sounds a minimized app starts later)
+#   - deletes a window's preview snapshot as soon as it is restored or closed
+#   - removes leftover snapshots when it starts, and all snapshots when it stops
+# Snapshots are written by minimize-window.sh into $XDG_RUNTIME_DIR/minimized-windows,
+# which lives in RAM and is wiped at logout, reboot and shutdown anyway.
 #
 # Audio streams are matched to a window by process: the window's PID and all its child
 # processes. Apps that share one process for several windows (e.g. two browser windows) are
 # muted together. Needs: socat, jq, pactl.
 
-state="${XDG_RUNTIME_DIR:-/tmp}/minimize-audio"
+snapdir="${XDG_RUNTIME_DIR:-/tmp}/minimized-windows"
+state="${XDG_RUNTIME_DIR:-/tmp}/minimized-windows-audio"
 sock="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
-rm -rf "$state"
-mkdir -p "$state"
+
+# Only one instance at a time (a relogin or manual start replaces the old one)
+pidfile="${XDG_RUNTIME_DIR:-/tmp}/minimized-windows.pid"
+if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then
+    kill "$(cat "$pidfile")" 2>/dev/null
+    sleep 0.5
+fi
+echo $$ > "$pidfile"
+
+# Start clean: no leftover snapshots or audio state from an earlier session
+rm -rf "$snapdir" "$state"
+mkdir -p "$snapdir" "$state"
+chmod 700 "$snapdir" "$state"
+
+cleanup() {
+    rm -rf "$snapdir" "$state"
+    rm -f "$pidfile"
+    # Stop the background listeners started below
+    pkill -P $$ 2>/dev/null
+}
+trap 'cleanup; exit 0' INT TERM HUP
+trap cleanup EXIT
 
 # PID and all descendants of a process, one per line
 pid_tree() {
@@ -46,9 +68,14 @@ minimize() {   # $1 = window address without 0x
 }
 
 restore() {    # $1 = window address without 0x
+    rm -f "$snapdir/$1"-*.jpg
     [ -f "$state/$1" ] || return
     set_mute_for "$state/$1" 0
     rm -f "$state/$1"
+}
+
+forget() {     # window closed (or its process ended)
+    rm -f "$snapdir/$1"-*.jpg "$state/$1"
 }
 
 # New audio streams from an app that is currently minimized get muted right away
@@ -65,7 +92,7 @@ pactl subscribe 2>/dev/null | while read -r line; do
     esac
 done &
 
-# Hyprland events
+# Hyprland events (runs until Hyprland exits or the script is stopped)
 socat -U - UNIX-CONNECT:"$sock" | while read -r line; do
     case "$line" in
         movewindowv2\>\>*)
@@ -79,7 +106,7 @@ socat -U - UNIX-CONNECT:"$sock" | while read -r line; do
             fi
             ;;
         closewindow\>\>*)
-            rm -f "$state/${line#closewindow>>}"
+            forget "${line#closewindow>>}"
             ;;
     esac
 done

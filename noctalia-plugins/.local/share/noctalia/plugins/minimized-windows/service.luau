@@ -1,0 +1,168 @@
+--!nonstrict
+-- Minimized Windows - service.
+-- Publishes the windows in Hyprland's special:minimized workspace to the plugin state
+-- key "minimized" as a list of { address, class, title, icon, snapshot }.
+-- Hyprland's event socket triggers a refresh after relevant changes.
+
+local STATE_KEY = "minimized"
+local WORKSPACE = "special:minimized"
+local SEPARATOR = "__MINIMIZED_WINDOWS_SNAPSHOTS__"
+local STREAM_REFRESH_MARKER = "__MINIMIZED_WINDOWS_STREAM_REFRESH__"
+local ICON_SIZE = 32
+
+local runtimeDir = noctalia.getenv("XDG_RUNTIME_DIR") or "/tmp"
+local snapDir = runtimeDir .. "/minimized-windows"
+
+local refreshInFlight = false
+local refreshPending = false
+local loggedError = false
+
+local function logError(message)
+  if not loggedError then
+    noctalia.log("Minimized windows: " .. message .. "; keeping last state")
+    loggedError = true
+  end
+end
+
+local function shellQuote(value)
+  return "'" .. string.gsub(value, "'", "'\"'\"'") .. "'"
+end
+
+-- Snapshot file per window: "<address without 0x>-<timestamp>.jpg"
+local function snapshotsByAddress(listing)
+  local result = {}
+  for line in string.gmatch(listing, "[^\n]+") do
+    local addr = string.match(line, "^(%x+)%-%d+%.jpg$")
+    if addr then
+      result[addr] = snapDir .. "/" .. line
+    end
+  end
+  return result
+end
+
+local function publish(clientsJson, listing)
+  local clients, err = noctalia.json.decode(clientsJson)
+  if type(clients) ~= "table" then
+    logError("invalid Hyprland JSON" .. (err and (": " .. err) or ""))
+    return
+  end
+  loggedError = false
+
+  local snapshots = snapshotsByAddress(listing)
+  local windows = {}
+  for _, client in ipairs(clients) do
+    local workspace = client.workspace
+    if workspace and workspace.name == WORKSPACE and type(client.address) == "string" then
+      local class = client.class or ""
+      local short = string.gsub(client.address, "^0x", "")
+      table.insert(windows, {
+        address = client.address,
+        class = class,
+        title = (client.title ~= nil and client.title ~= "") and client.title or class,
+        icon = (class ~= "") and noctalia.appIconPath(class, ICON_SIZE) or nil,
+        snapshot = snapshots[short],
+        focusHistory = tonumber(client.focusHistoryID) or 0,
+      })
+    end
+  end
+
+  -- Stable order: by class, then title
+  table.sort(windows, function(a, b)
+    if a.class ~= b.class then return a.class < b.class end
+    return a.title < b.title
+  end)
+
+  noctalia.state.set(STATE_KEY, windows)
+end
+
+local function refresh()
+  if refreshInFlight then
+    refreshPending = true
+    return
+  end
+  refreshInFlight = true
+
+  local command = "clients=$(hyprctl -j clients) || exit 1; printf '%s\\n" .. SEPARATOR .. "\\n' \"$clients\"; "
+    .. "ls -1 " .. shellQuote(snapDir) .. " 2>/dev/null; exit 0"
+  local started = noctalia.runAsync(command, function(result)
+    -- pcall: an error while publishing must not leave refreshInFlight stuck, which
+    -- would silently stop every later update
+    local ok, err = pcall(function()
+      if result.exitCode ~= 0 then
+        logError("hyprctl failed")
+      else
+        -- No trailing newline required: the host may trim the output, and when there are
+        -- no snapshots nothing follows the separator
+        local s, e = string.find(result.stdout, "\n" .. SEPARATOR, 1, true)
+        if s then
+          publish(string.sub(result.stdout, 1, s - 1), string.sub(result.stdout, e + 1))
+        else
+          logError("incomplete hyprctl output")
+        end
+      end
+    end)
+    if not ok then
+      noctalia.log("Minimized windows: refresh failed: " .. tostring(err))
+    end
+
+    refreshInFlight = false
+    if refreshPending then
+      refreshPending = false
+      refresh()
+    end
+  end)
+  if not started then
+    refreshInFlight = false
+    logError("could not run hyprctl")
+  end
+end
+
+local refreshEvents = {
+  openwindow = true,
+  closewindow = true,
+  movewindow = true,
+  movewindowv2 = true,
+  windowtitle = true,
+  windowtitlev2 = true,
+}
+
+local function startEventStream()
+  if not noctalia.commandExists("socat") then
+    noctalia.log("Minimized windows: socat is not installed; the widget won't update automatically")
+    return
+  end
+  local signature = noctalia.getenv("HYPRLAND_INSTANCE_SIGNATURE")
+  if not signature then
+    noctalia.log("Minimized windows: not running under Hyprland")
+    return
+  end
+
+  local socket = runtimeDir .. "/hypr/" .. signature .. "/.socket2.sock"
+  -- One helper that survives temporary socket failures; Noctalia stops it with the service.
+  local command = "while true; do while [ ! -S " .. shellQuote(socket)
+    .. " ]; do sleep 5; done; printf '" .. STREAM_REFRESH_MARKER
+    .. "\\n'; socat -u UNIX-CONNECT:" .. shellQuote(socket)
+    .. " - 2>&1; sleep 5; done"
+  local started = noctalia.runStream(command, function(line)
+    if line == STREAM_REFRESH_MARKER then
+      refresh()
+      return
+    end
+    local event = string.match(line, "^([%a%d_]+)>>")
+    if event and refreshEvents[event] then
+      refresh()
+    end
+  end)
+  if not started then
+    noctalia.log("Minimized windows: could not start the Hyprland event stream")
+  end
+end
+
+refresh()
+startEventStream()
+
+-- Safety net: re-check every 2 seconds in case an event was missed
+noctalia.setUpdateInterval(2000)
+function update()
+  refresh()
+end

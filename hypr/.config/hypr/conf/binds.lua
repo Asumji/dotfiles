@@ -59,7 +59,8 @@ hl.bind(mainMod .. " + M", function()                                           
     if is_minimized(w) then
         hl.dispatch(hl.dsp.window.move({ workspace = hl.get_active_workspace() }))
     else
-        hl.dispatch(hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
+        -- Takes a silent snapshot for the bar's hover preview, then minimizes
+        hl.exec_cmd("~/.config/hypr/scripts/minimize-window.sh")
     end
 end)
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.workspace.toggle_special("minimized"))                 -- Show / hide minimized windows

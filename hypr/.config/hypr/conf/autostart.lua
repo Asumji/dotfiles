@@ -12,5 +12,5 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("kitty")
     hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
     hl.exec_cmd("easyeffects --hide-window") -- audio effects, runs in the background without opening its window
-    hl.exec_cmd("~/.config/hypr/scripts/minimize-audio.sh") -- mute windows while they are minimized
+    hl.exec_cmd("~/.config/hypr/scripts/minimized-windows.sh") -- minimized windows: mute them, clean up their preview snapshots
 end)
