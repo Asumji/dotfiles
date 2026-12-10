@@ -17,3 +17,5 @@ require("conf.crimson_orbit") -- theme: colors, glass, borders, animations (remo
 
 -- HyprMod managed settings (keep last so it overrides the above)
 require("hyprland-gui")
+
+
