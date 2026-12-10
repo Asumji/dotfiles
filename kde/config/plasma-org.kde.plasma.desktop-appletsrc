@@ -178,7 +178,7 @@ DialogWidth=810
 groupingStrategy=1
 iconSpacing=1
 indicateAudioStreams=true
-launchers=applications:kitty.desktop,applications:org.kde.dolphin.desktop,applications:firefox.desktop,applications:spotify-launcher.desktop,applications:systemsettings.desktop
+launchers=applications:kitty.desktop,applications:org.kde.dolphin.desktop,applications:helium.desktop,applications:spotify-launcher.desktop,applications:systemsettings.desktop
 
 [Containments][114][Applets][137]
 immutability=1
@@ -376,7 +376,7 @@ DialogWidth=810
 groupingStrategy=1
 iconSpacing=1
 indicateAudioStreams=true
-launchers=applications:kitty.desktop,applications:org.kde.dolphin.desktop,applications:firefox.desktop,applications:discord.desktop,applications:spotify-launcher.desktop
+launchers=applications:kitty.desktop,applications:org.kde.dolphin.desktop,applications:helium.desktop,applications:discord.desktop,applications:spotify-launcher.desktop
 
 [Containments][63][Applets][89]
 immutability=1
@@ -447,7 +447,7 @@ DialogWidth=810
 groupingStrategy=1
 iconSpacing=1
 indicateAudioStreams=true
-launchers=applications:org.kde.dolphin.desktop,applications:firefox.desktop,applications:spotify-launcher.desktop,applications:systemsettings.desktop,applications:kitty.desktop
+launchers=applications:org.kde.dolphin.desktop,applications:helium.desktop,applications:spotify-launcher.desktop,applications:systemsettings.desktop,applications:kitty.desktop
 
 [Containments][90][Applets][113]
 immutability=1

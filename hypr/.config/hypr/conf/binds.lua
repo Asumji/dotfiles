@@ -2,7 +2,7 @@
 
 local terminal    = "kitty"
 local fileManager = "dolphin"
-local browser     = "firefox"
+local browser     = "helium-browser"
 
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 local ipc = "noctalia msg "

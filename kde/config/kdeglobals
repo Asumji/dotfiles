@@ -133,6 +133,7 @@ ForegroundPositive=95,211,154
 ForegroundVisited=215,155,176
 
 [General]
+BrowserApplication=helium.desktop
 AccentColor=215,63,78
 ColorScheme=CrimsonOrbit
 ColorSchemeHash=d47010942ec6c9be65a8b357c33cd39ef0188419

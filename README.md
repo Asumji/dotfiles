@@ -85,7 +85,8 @@ sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng
 **Apps referenced in the config**
 
 ```bash
-sudo pacman -S --needed dolphin firefox steam easyeffects kwallet-pam libsecret
+sudo pacman -S --needed dolphin steam easyeffects kwallet-pam libsecret
+yay -S helium-browser-bin   # AUR: Helium browser (default browser)
 ```
 
 - `kwallet-pam`: unlocks KWallet in Hyprland, so apps (e.g. Claude) find a keyring
@@ -174,7 +175,7 @@ monitor arrangement (machine-specific), KWallet.
 |---|---|
 | SUPER + Return | kitty |
 | SUPER + E | Dolphin |
-| SUPER + B | Firefox |
+| SUPER + B | Helium |
 
 **Windows**
 
