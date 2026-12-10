@@ -1,0 +1,105 @@
+-- See https://wiki.hypr.land/configuring/core/binds/ for more
+
+local terminal    = "kitty"
+local fileManager = "dolphin"
+local browser     = "firefox"
+
+local mainMod = "SUPER" -- Sets "Windows" key as main modifier
+local ipc = "noctalia msg "
+
+---- Noctalia shell ----
+hl.bind(mainMod .. "+Space", hl.dsp.exec_cmd(ipc .. "panel-toggle launcher"))       -- App launcher
+hl.bind(mainMod .. "+S", hl.dsp.exec_cmd(ipc .. "panel-toggle control-center"))     -- Control center
+hl.bind(mainMod .. "+comma", hl.dsp.exec_cmd(ipc .. "settings-toggle"))             -- Noctalia settings
+hl.bind("ALT + Tab", hl.dsp.exec_cmd(ipc .. "window-switcher hold"))
+hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(ipc .. "window-switcher hold reverse"))
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd(ipc .. "session lock"))                  -- Lock screen
+hl.bind("Print", hl.dsp.exec_cmd(ipc .. "screenshot-region"))                       -- Screenshot a region
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd(ipc .. "screenshot-fullscreen"))           -- Screenshot whole monitor
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(ipc .. "screenshot-region"))     -- Screenshot a region (like Windows' Win+Shift+S)
+
+---- Media keys ----
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(ipc .. "volume-up"))
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(ipc .. "volume-down"))
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd(ipc .. "volume-mute"))
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd(ipc .. "mic-mute"))
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd(ipc .. "media toggle"))
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd(ipc .. "media next"))
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd(ipc .. "media previous"))
+
+---- Apps ----
+hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(terminal))    -- Terminal
+hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd(fileManager)) -- File manager
+hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd(browser))     -- Browser
+
+---- Windows ----
+hl.bind(mainMod .. " + Q", hl.dsp.window.close())                       -- Close current window
+hl.bind(mainMod .. " + T", hl.dsp.window.float({ action = "toggle" }))  -- Toggle floating / tiling
+hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())                  -- Fullscreen
+hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))                -- Flip split direction (side-by-side <-> stacked)
+hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())                      -- Pseudo-tile (keep window's own size inside its tile)
+
+---- Minimize ----
+-- Hyprland has no real minimize, so "minimized" windows go to a hidden special
+-- workspace called "minimized". Show it to see all of them at once.
+-- Super+M toggles: a normal window gets minimized, a window in the drawer gets restored
+local function is_minimized(w)
+    local ws = w.workspace
+    if ws and ws.name then
+        return ws.name:find("minimized", 1, true) ~= nil
+    end
+    -- Fallback: the focused window is in the drawer if the drawer is the open special workspace
+    local sp = hl.get_active_special_workspace()
+    return sp ~= nil and sp.name ~= nil and sp.name:find("minimized", 1, true) ~= nil
+end
+
+hl.bind(mainMod .. " + M", function()                                                              -- Minimize / restore focused window
+    local w = hl.get_active_window()
+    if not w then return end
+    if is_minimized(w) then
+        hl.dispatch(hl.dsp.window.move({ workspace = hl.get_active_workspace() }))
+    else
+        hl.dispatch(hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
+    end
+end)
+hl.bind(mainMod .. " + SHIFT + M", hl.dsp.workspace.toggle_special("minimized"))                 -- Show / hide minimized windows
+hl.bind(mainMod .. " + CTRL + M", function()                                                      -- Restore focused window to the current workspace
+    hl.dispatch(hl.dsp.window.move({ workspace = hl.get_active_workspace() }))
+end)
+
+-- Move focus with mainMod + arrow keys
+hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
+hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
+hl.bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }))
+hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
+
+-- Move/resize windows with mainMod + left/right mouse button and dragging
+hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
+hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- Resize the active window with mainMod + CTRL + arrow keys (hold to keep resizing)
+hl.bind(mainMod .. " + CTRL + left",  hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true })
+hl.bind(mainMod .. " + CTRL + right", hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeating = true })
+hl.bind(mainMod .. " + CTRL + up",    hl.dsp.window.resize({ x = 0,   y = -40, relative = true }), { repeating = true })
+hl.bind(mainMod .. " + CTRL + down",  hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true })
+
+---- Workspaces ----
+-- mainMod + [0-9] switches workspace, mainMod + SHIFT + [0-9] moves the active window there.
+-- Bongo Cat is pinned to every workspace, so for it mainMod + SHIFT + [N] instead moves it
+-- to screen N (counted from left to right) and resizes it to fill that screen.
+for i = 1, 10 do
+    local k = tostring(i % 10) -- workspace 10 is on key 0
+    hl.bind(mainMod .. " + " .. k, hl.dsp.focus({ workspace = i }))
+    hl.bind(mainMod .. " + SHIFT + " .. k, function()
+        local w = hl.get_active_window()
+        if w and w.class == "BongoCat.x86_64" then
+            hl.exec_cmd("~/.config/hypr/scripts/bongocat-fit.sh " .. i)
+        else
+            hl.dispatch(hl.dsp.window.move({ workspace = i }))
+        end
+    end)
+end
+
+-- Scroll through existing workspaces with mainMod + scroll
+hl.bind(mainMod .. "+mouse_down", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(mainMod .. "+mouse_up",   hl.dsp.focus({ workspace = "e-1" }))

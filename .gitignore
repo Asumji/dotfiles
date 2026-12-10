@@ -1,0 +1,4 @@
+# Caches and logs
+**/cache/
+**/*.log
+**/*.bak
