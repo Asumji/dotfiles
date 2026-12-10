@@ -1,0 +1,239 @@
+# dotfiles
+
+My Arch Linux desktop: **Hyprland** with the **Noctalia** shell for focused work, **KDE Plasma**
+for everyday use and gaming, both themed in **Crimson Orbit**. Dual boot with Windows on a
+separate SSD, NVIDIA RTX 3060, three monitors.
+
+## Overview
+
+| Area | What's set up |
+|---|---|
+| Hyprland | Lua config split into modules, Crimson Orbit theme (rotating crimson border, glass blur, springy animations), 3-monitor layout, window moves across screens, minimize to a hidden drawer |
+| Noctalia | Bar, launcher, notifications, lock screen, wallpaper; plugins for special workspaces, screen recording and a custom "Minimized Windows" taskbar |
+| KDE Plasma | Crimson Orbit color scheme, panels, shortcuts, KWin settings (copied, see [KDE and Noctalia](#kde-and-noctalia-copied-not-linked)) |
+| kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes; title bar + blur in KDE only |
+| Extras | Bongo Cat overlay, Steam games in the launcher (start Steam silently), minimized windows muted, KWallet as keyring in Hyprland |
+
+## Repo layout
+
+```
+dotfiles/
+├── hypr/               stow package -> ~/.config/hypr
+│   └── .config/hypr/
+│       ├── hyprland.lua          entry point, loads conf/*
+│       ├── conf/                 monitor, autostart, binds, windowrules, theme, ...
+│       └── scripts/              helper scripts (see below)
+├── kitty/              stow package -> ~/.config/kitty
+├── wallpapers/         stow package -> ~/Pictures/Wallpapers
+├── noctalia-plugins/   stow package -> ~/.local/share/noctalia/plugins/minimized-windows
+├── kde/                copies of KDE config files     (desktop-sync.sh)
+├── noctalia/           copy of Noctalia's settings     (desktop-sync.sh)
+├── scripts/
+│   └── desktop-sync.sh export/import for KDE + Noctalia
+└── LICENSE
+```
+
+### Hyprland modules (`hypr/.config/hypr/conf/`)
+
+| File | Contents |
+|---|---|
+| `monitor.lua` | Monitor layout DELL (DP-1) / MSI (HDMI-A-2, main) / HP (DP-2), starting workspaces |
+| `autostart.lua` | Everything started at login (see [Autostart](#autostart)) |
+| `binds.lua` | Keybinds (see [Keybinds](#keybinds)) |
+| `windowrules.lua` | Noctalia settings window, blur layers, Bongo Cat overlay |
+| `crimson_orbit.lua` | Theme: colors, borders, gaps, blur, shadows, animations, Qt apps use KDE colors. Remove its `require` in `hyprland.lua` to revert |
+| `misc.lua`, `general.lua`, `decoration.lua`, `animations.lua`, `input.lua`, `layouts.lua`, `gestures.lua`, `environments.lua` | Base settings |
+
+### Helper scripts (`hypr/.config/hypr/scripts/`)
+
+| Script | Purpose |
+|---|---|
+| `move-window.sh` | SUPER + SHIFT + arrows: move a window, across monitors at the edges; un-fullscreens the target monitor |
+| `minimize-window.sh` | SUPER + M: silent snapshot for the hover preview, then minimize |
+| `minimized-windows.sh` | Background helper: mutes minimized windows, deletes their snapshots on restore/close/logout, cleans leftovers at login |
+| `bongocat-fit.sh` | Stretches the Bongo Cat window over a monitor (by name or left-to-right number) |
+| `xwayland-primary.sh` | Makes a monitor the XWayland primary (X11 games open there; fixes Bongo Cat's monitor list) |
+| `steam-silent-shortcuts.sh` | Adds `-silent` to Steam's game shortcuts so launching a game keeps Steam in the tray |
+| `steam-desktop-sync.sh` | Only for Flatpak Steam (disabled): creates launcher entries for games |
+
+## Dependencies
+
+All from the official repos unless marked **AUR**.
+
+**Core**
+
+```bash
+sudo pacman -S --needed hyprland noctalia kitty git stow \
+    xdg-desktop-portal-hyprland hyprpolkitagent plasma-integration
+```
+
+**Used by the scripts**
+
+```bash
+sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng
+```
+
+| Package | Needed for |
+|---|---|
+| `jq` | Reading Hyprland's JSON (`hyprctl -j`) in every script |
+| `socat` | Listening to Hyprland events (minimized windows helper, Noctalia plugins) |
+| `grim` | Snapshots of minimized windows |
+| `xorg-xrandr` | Setting the XWayland primary monitor |
+| `libpulse` | `pactl`, muting minimized windows (works with PipeWire) |
+| `procps-ng` | `ps`, finding a window's child processes |
+
+**Apps referenced in the config**
+
+```bash
+sudo pacman -S --needed dolphin firefox steam easyeffects kwallet-pam libsecret
+```
+
+- `kwallet-pam`: unlocks KWallet in Hyprland, so apps (e.g. Claude) find a keyring
+- `easyeffects`: started in the background
+- `steam`: native Steam; Bongo Cat is a Steam game (app id 3419430)
+
+**Fonts**
+
+```bash
+yay -S ttf-meslo-nerd-font-powerlevel10k   # AUR: "MesloLGS NF", used by kitty
+```
+
+**Noctalia plugins**
+
+| Plugin | Source | Extra packages |
+|---|---|---|
+| `jamesfeeder/special-workspaces` | community (built in) | `socat` |
+| `noctalia/screen_recorder` | official (built in) | `gpu-screen-recorder`, `slurp` |
+| Minimized Windows | this repo (`noctalia-plugins/`) | `socat`, `jq`, `grim` |
+
+Enable them under Noctalia Settings (SUPER + ,) → Plugins, then add their widgets to the bar.
+
+## Installation
+
+```bash
+git clone https://github.com/Asumji/dotfiles.git ~/dotfiles
+cd ~/dotfiles
+
+# Create the parent folders first, so stow links only these folders and not their parents
+mkdir -p ~/.config ~/Pictures ~/.local/share/noctalia/plugins
+
+stow hypr kitty wallpapers noctalia-plugins
+chmod +x hypr/.config/hypr/scripts/*.sh scripts/*.sh
+
+# KDE + Noctalia settings: log out of Plasma first (e.g. run this from Hyprland or a TTY)
+./scripts/desktop-sync.sh import
+```
+
+Then log in to Hyprland and check:
+
+```bash
+hyprctl configerrors
+```
+
+### Machine-specific bits to adjust
+
+- **Monitors** (`conf/monitor.lua`, `conf/autostart.lua`, `scripts/xwayland-primary.sh`): connector
+  names `DP-1`, `HDMI-A-2`, `DP-2`. Find yours with `hyprctl monitors`.
+- **Bongo Cat** (`conf/windowrules.lua`): opens on screen 3 (counted from the left).
+- **Wallpaper** path in Noctalia's settings: `~/Pictures/Wallpapers/207.jpg`.
+
+## KDE and Noctalia: copied, not linked
+
+KDE and Noctalia rewrite their config files whenever a setting changes, which would replace
+stow's symlinks with plain files. So their files are **copied** by `scripts/desktop-sync.sh`:
+
+```bash
+./scripts/desktop-sync.sh export   # current settings -> repo (then review with git diff)
+./scripts/desktop-sync.sh import   # repo -> system, backs up the old files to ~/.cache first
+```
+
+Covered: KDE colors/theme, KWin, panels and widgets, shortcuts, input, lock screen, power
+management, Dolphin/Konsole/Spectacle, color schemes, Konsole profiles, and Noctalia's
+`settings.toml` (bar, theme, plugins, wallpaper). Not covered on purpose: downloaded themes,
+monitor arrangement (machine-specific), KWallet.
+
+## Keybinds
+
+`SUPER` is the Windows key.
+
+**Noctalia**
+
+| Keys | Action |
+|---|---|
+| SUPER + Space | App launcher |
+| SUPER + S | Control center |
+| SUPER + , | Noctalia settings |
+| ALT + Tab / ALT + SHIFT + Tab | Window switcher |
+| SUPER + L | Lock screen |
+| Print / SUPER + SHIFT + S | Screenshot of a region |
+| SHIFT + Print | Screenshot of the whole monitor |
+
+**Apps**
+
+| Keys | Action |
+|---|---|
+| SUPER + Return | kitty |
+| SUPER + E | Dolphin |
+| SUPER + B | Firefox |
+
+**Windows**
+
+| Keys | Action |
+|---|---|
+| SUPER + Q | Close window |
+| SUPER + T | Toggle floating / tiling |
+| SUPER + F | Fullscreen |
+| SUPER + J | Flip split direction |
+| SUPER + P | Pseudo-tile |
+| SUPER + arrows | Move focus |
+| SUPER + SHIFT + arrows | Move window; continues onto the next monitor at the edge, no wrap-around |
+| SUPER + CTRL + arrows | Resize window (hold to repeat) |
+| SUPER + left / right mouse drag | Move / resize window |
+
+**Minimize**
+
+| Keys | Action |
+|---|---|
+| SUPER + M | Minimize window; on a window in the drawer: restore it |
+| SUPER + SHIFT + M | Show / hide the drawer with all minimized windows |
+| SUPER + CTRL + M | Restore the focused window to the current workspace |
+
+Minimized windows are muted. The Minimized Windows bar widget shows one icon per window:
+hover for a snapshot, left click to restore, right click to close.
+
+**Workspaces**
+
+| Keys | Action |
+|---|---|
+| SUPER + 1 … 0 | Switch to workspace 1 … 10 |
+| SUPER + SHIFT + 1 … 0 | Move window to workspace 1 … 10 (Bongo Cat: move it to screen N instead) |
+| SUPER + mouse wheel | Next / previous workspace |
+
+## Autostart
+
+Started by `conf/autostart.lua` when Hyprland starts:
+
+1. Focus the main monitor (MSI), so the following apps open there
+2. `pam_kwallet_init`: unlock KWallet with the login password
+3. Noctalia
+4. `steam-silent-shortcuts.sh`
+5. `xwayland-primary.sh HDMI-A-2`, then Steam silently with Bongo Cat
+6. kitty
+7. `hyprpolkitagent`
+8. EasyEffects in the background (`--hide-window`)
+9. `minimized-windows.sh`
+
+## Notes
+
+- **Bongo Cat** runs through XWayland. Native Wayland apps can't receive clicks through its
+  transparent window; XWayland apps (e.g. Spotify) can.
+- **Sleep** uses `s2idle` (`mem_sleep_default=s2idle` in `/etc/kernel/cmdline`) because this
+  board doesn't wake from S3 under Linux. That's system config, not part of this repo.
+- **Secure Boot** is set up with `sbctl` (own keys + Microsoft's). Also system config, not in
+  this repo; keep a backup of `/var/lib/sbctl` elsewhere.
+
+## License
+
+[MIT](LICENSE). Files from other projects keep their own licenses: the wallpaper, the kitty
+config (based on [ML4W dotfiles](https://github.com/mylinuxforwork/dotfiles)), and downloaded
+color schemes (WhiteSur).
