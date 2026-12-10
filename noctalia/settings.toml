@@ -2,7 +2,7 @@ config_version = 20
 
 [bar.default]
 end = [ "tray", "clipboard", "network", "bluetooth", "volume", "control-center", "session" ]
-start = [ "launcher", "wallpaper", "workspaces", "special-workspaces", "minimized-windows" ]
+start = [ "launcher", "wallpaper", "workspaces", "special-workspaces", "minimized_windows_2" ]
 
 [lockscreen_widgets]
 enabled = false
@@ -106,7 +106,7 @@ frame_rate = 30
 video_qp = 24
 
 [plugins]
-enabled = [ "jamesfeeder/special-workspaces", "noctalia/screen_recorder", "timo/minimized-windows" ]
+enabled = [ "jamesfeeder/special-workspaces", "noctalia/screen_recorder", "timo/minimized-windows", "asumji/minimized-windows" ]
 
 [theme]
 builtin = "Noctalia"
@@ -131,8 +131,8 @@ directory = "/home/timo/Pictures/Wallpapers"
     [wallpaper.monitors.HDMI-A-2]
     path = "/home/timo/Pictures/Wallpapers/207.jpg"
 
-[widget.minimized-windows]
-type = "timo/minimized-windows:minimized-windows"
+[widget.minimized_windows_2]
+type = "asumji/minimized-windows:minimized-windows"
 
 [widget.network]
 show_label = false
