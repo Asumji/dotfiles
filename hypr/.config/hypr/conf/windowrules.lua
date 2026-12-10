@@ -34,6 +34,7 @@ hl.window_rule({
     no_blur     = true,
     rounding    = 0,
     no_anim     = true,
+    opacity = "1.0 override 1.0 override"
 })
 
 -- When Bongo Cat opens, put it on screen 3 (counted from left to right) and fill that screen
