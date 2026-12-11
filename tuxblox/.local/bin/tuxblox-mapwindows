@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Shows Wine windows that Wine created but never mapped (made visible), e.g. TuxBlox's
+# virtual desktop ("Roblox - TuxBlox Desktop") and the Studio windows inside it.
+#
+# Usage: tuxblox-mapwindows <pid>
+#   <pid> = any process of the Wine session, e.g. the pid TuxBlox shows for Studio.
+#
+# How it works: every process running in the same Wine prefix belongs to the session.
+# Their program names (explorer.exe, robloxstudiobeta.exe, ...) are the WM_CLASS of their
+# X11 windows. Every unmapped window with one of those classes and a real size gets mapped,
+# parents before children.
+# Needs: xdotool, xorg-xwininfo
+
+set -u
+pid="${1:-}"
+if [ -z "$pid" ] || [ ! -r "/proc/$pid/environ" ]; then
+    echo "usage: $0 <pid of a running Wine/Studio process>" >&2
+    exit 1
+fi
+for cmd in xdotool xwininfo; do
+    command -v "$cmd" >/dev/null || { echo "missing: $cmd (sudo pacman -S xdotool xorg-xwininfo)" >&2; exit 1; }
+done
+
+prefix=$(tr '\0' '\n' < "/proc/$pid/environ" | sed -n 's/^WINEPREFIX=//p' | head -1)
+if [ -z "$prefix" ]; then
+    echo "pid $pid has no WINEPREFIX, is it a Wine process?" >&2
+    exit 1
+fi
+
+# Program names (lowercase .exe names) of all processes in the same prefix
+classes=""
+for p in /proc/[0-9]*; do
+    [ -r "$p/environ" ] || continue
+    tr '\0' '\n' < "$p/environ" 2>/dev/null | grep -qxF "WINEPREFIX=$prefix" || continue
+    first=$(tr '\0' '\n' < "$p/cmdline" 2>/dev/null | head -1)
+    name=${first##*/}; name=${name##*\\}
+    name=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')
+    case "$name" in *.exe) classes="$classes $name" ;; esac
+done
+classes=$(printf '%s\n' $classes | sort -u | tr '\n' ' ')
+echo "Wine session: $prefix"
+echo "Programs: $classes"
+
+mapped=0
+# xwininfo lists parents before their children, so mapping in this order works
+while IFS= read -r line; do
+    id=$(printf '%s' "$line" | grep -oE '^ *0x[0-9a-f]+' | tr -d ' ')
+    class=$(printf '%s' "$line" | sed -nE 's/.*: \("([^"]*)" .*/\1/p' | tr '[:upper:]' '[:lower:]')
+    size=$(printf '%s' "$line" | grep -oE '[0-9]+x[0-9]+\+' | head -1 | tr -d '+')
+    [ -n "$id" ] && [ -n "$class" ] && [ -n "$size" ] || continue
+    case " $classes " in *" $class "*) ;; *) continue ;; esac
+    w=${size%x*}; h=${size#*x}
+    [ "$w" -gt 1 ] && [ "$h" -gt 1 ] || continue            # skip 1x1 helper windows
+    case "$line" in *'"Default IME"'*) continue ;; esac
+    xwininfo -id "$id" 2>/dev/null | grep -q 'Map State: IsUnMapped' || continue
+    title=$(printf '%s' "$line" | sed -nE 's/^ *0x[0-9a-f]+ ("[^"]*"|\(has no name\)).*/\1/p')
+    echo "mapping $id $title ($class, $size)"
+    xdotool windowmap "$id" && mapped=$((mapped + 1))
+done < <(xwininfo -root -tree)
+
+echo "mapped $mapped window(s)"
