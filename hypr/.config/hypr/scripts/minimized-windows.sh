@@ -16,8 +16,10 @@
 #   <addr>          PIDs of the window's process tree (exists while it is minimized)
 #   <addr>.audio    at least one of its streams was muted (shown as a mute icon in the bar)
 #   <addr>.unmuted  unmuted by hand (Shift + click in the bar): stays audible until restored
+#                   or muted again
 #
-# "minimized-windows.sh unmute <addr>" unmutes one minimized window (used by the bar widget).
+# "minimized-windows.sh toggle-mute <addr>" unmutes a muted minimized window, or mutes an
+# unmuted one again (Shift + click in the bar widget). "unmute <addr>" only unmutes.
 
 snapdir="${XDG_RUNTIME_DIR:-/tmp}/minimized-windows"
 state="${XDG_RUNTIME_DIR:-/tmp}/minimized-windows-audio"
@@ -67,16 +69,35 @@ unmute() {     # $1 = window address without 0x; stays minimized but audible
     rm -f "$state/$1.audio"
 }
 
+remute() {     # $1 = window address without 0x; undo unmute()
+    [ -f "$state/$1" ] || return
+    rm -f "$state/$1.unmuted"
+    [ -n "$(set_mute_for "$state/$1" 1)" ] && touch "$state/$1.audio"
+}
+
+toggle_mute() {
+    if [ -f "$state/$1.unmuted" ]; then
+        remute "$1"
+    elif [ -f "$state/$1.audio" ]; then
+        unmute "$1"
+    fi   # no audio was muted for this window: nothing to toggle
+}
+
 forget() {     # window closed (or its process ended)
     rm -f "$snapdir/$1"-*.jpg "$state/$1" "$state/$1.audio" "$state/$1.unmuted"
 }
 
-# Called by the bar widget: unmute one window and exit (does not touch the running helper)
-if [ "${1:-}" = "unmute" ]; then
-    addr=$(printf '%s' "${2:-}" | sed 's/^0x//' | tr -cd '0-9a-fA-F')
-    [ -n "$addr" ] && unmute "$addr"
-    exit 0
-fi
+# Called by the bar widget: change one window's mute state and exit (does not touch the
+# running helper)
+case "${1:-}" in
+    unmute|toggle-mute)
+        addr=$(printf '%s' "${2:-}" | sed 's/^0x//' | tr -cd '0-9a-fA-F')
+        if [ -n "$addr" ]; then
+            if [ "$1" = unmute ]; then unmute "$addr"; else toggle_mute "$addr"; fi
+        fi
+        exit 0
+        ;;
+esac
 
 # Only one instance at a time (a relogin or manual start replaces the old one)
 pidfile="${XDG_RUNTIME_DIR:-/tmp}/minimized-windows.pid"

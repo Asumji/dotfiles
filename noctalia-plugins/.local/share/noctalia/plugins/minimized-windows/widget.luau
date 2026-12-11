@@ -2,7 +2,8 @@
 -- Minimized Windows - bar widget.
 -- One icon per minimized window. Hover: snapshot preview (drawn by the "preview" layer).
 -- Click: bring the window back to the current workspace and focus it.
--- Shift + click: unmute a muted window (marked with a small speaker glyph) without restoring it.
+-- Shift + click: unmute a muted window without restoring it, or mute it again.
+-- A small speaker glyph shows the state: red crossed-out = muted, plain = unmuted by hand.
 -- Right click: close the window.
 
 local STATE_KEY = "minimized"
@@ -42,7 +43,7 @@ end
 
 -- Left click. Noctalia doesn't pass modifier keys to click callbacks, so the decision is
 -- made inside Hyprland, which knows whether Shift is held right now:
---   Shift held -> unmute the window (minimized-windows.sh unmute), it stays minimized
+--   Shift held -> toggle the window's mute (minimized-windows.sh toggle-mute), it stays minimized
 --   otherwise  -> same as SUPER + M on a minimized window: move it to the current workspace
 --                 and focus it (minimized-windows.sh then deletes its snapshot and unmutes it)
 -- If hl.is_key_down isn't available, held() is false and a click simply restores.
@@ -51,7 +52,7 @@ local function clicked(address)
   local target = "address:" .. address
   local lua = "local function held(k) local ok, v = pcall(hl.is_key_down, k) return ok and v == true end "
     .. "if held(\"Shift_L\") or held(\"Shift_R\") then "
-    .. "hl.exec_cmd(\"" .. HELPER .. " unmute " .. short .. "\") "
+    .. "hl.exec_cmd(\"" .. HELPER .. " toggle-mute " .. short .. "\") "
     .. "else "
     .. "hl.dispatch(hl.dsp.window.move({ workspace = hl.get_active_workspace(), window = \"" .. target .. "\" })); "
     .. "hl.dispatch(hl.dsp.focus({ window = \"" .. target .. "\" })) "
@@ -111,6 +112,8 @@ local function iconFor(window)
   local tooltip = window.title
   if window.muted then
     tooltip = tooltip .. "\nMuted - Shift + click to unmute"
+  elseif window.unmuted then
+    tooltip = tooltip .. "\nUnmuted - Shift + click to mute"
   end
 
   local icon
@@ -127,9 +130,11 @@ local function iconFor(window)
   end
 
   local children = { icon }
+  -- Audio indicator next to the icon (Noctalia has no overlay container for a badge)
   if window.muted then
-    -- Mute indicator next to the icon (Noctalia has no overlay container for a badge)
     table.insert(children, ui.glyph({ name = "volume-off", size = MUTE_GLYPH_SIZE, color = "error" }))
+  elseif window.unmuted then
+    table.insert(children, ui.glyph({ name = "volume", size = MUTE_GLYPH_SIZE }))
   end
 
   -- Hover, tooltip and click live on the row, so the mute glyph is part of the button

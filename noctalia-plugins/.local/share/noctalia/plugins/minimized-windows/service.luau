@@ -1,9 +1,10 @@
 --!nonstrict
 -- Minimized Windows - service.
 -- Publishes the windows in Hyprland's special:minimized workspace to the plugin state
--- key "minimized" as a list of { address, class, title, icon, snapshot, muted }.
--- muted = its audio was muted on minimize (minimized-windows.sh marks that with an
--- "<address>.audio" file and removes it again when the window is unmuted by hand).
+-- key "minimized" as a list of { address, class, title, icon, snapshot, muted, unmuted }.
+-- muted   = its audio is muted while minimized ("<address>.audio" marker file)
+-- unmuted = unmuted by hand with Shift + click ("<address>.unmuted" marker file)
+-- Both markers are written by minimized-windows.sh.
 -- Hyprland's event socket triggers a refresh after relevant changes.
 
 local STATE_KEY = "minimized"
@@ -44,11 +45,11 @@ local function snapshotsByAddress(listing)
   return result
 end
 
--- Windows whose audio is currently muted: "<address without 0x>.audio" marker files
-local function mutedByAddress(listing)
+-- Marker files "<address without 0x>.<suffix>" in the audio state folder
+local function markersByAddress(listing, suffix)
   local result = {}
   for line in string.gmatch(listing, "[^\n]+") do
-    local addr = string.match(line, "^(%x+)%.audio$")
+    local addr = string.match(line, "^(%x+)%." .. suffix .. "$")
     if addr then
       result[addr] = true
     end
@@ -65,7 +66,8 @@ local function publish(clientsJson, listing, audioListing)
   loggedError = false
 
   local snapshots = snapshotsByAddress(listing)
-  local muted = mutedByAddress(audioListing)
+  local muted = markersByAddress(audioListing, "audio")
+  local unmuted = markersByAddress(audioListing, "unmuted")
   local windows = {}
   for _, client in ipairs(clients) do
     local workspace = client.workspace
@@ -79,6 +81,7 @@ local function publish(clientsJson, listing, audioListing)
         icon = (class ~= "") and noctalia.appIconPath(class, ICON_SIZE) or nil,
         snapshot = snapshots[short],
         muted = muted[short] == true,
+        unmuted = unmuted[short] == true,
         focusHistory = tonumber(client.focusHistoryID) or 0,
       })
     end
