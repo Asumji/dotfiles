@@ -2,11 +2,15 @@
 -- Minimized Windows - bar widget.
 -- One icon per minimized window. Hover: snapshot preview (drawn by the "preview" layer).
 -- Click: bring the window back to the current workspace and focus it.
+-- Shift + click: unmute a muted window (marked with a small speaker glyph) without restoring it.
+-- Right click: close the window.
 
 local STATE_KEY = "minimized"
 local PREVIEW_KEY = "preview"
 local ICON_SIZE = 16
+local MUTE_GLYPH_SIZE = 10
 local GAP = 6
+local HELPER = "~/.config/hypr/scripts/minimized-windows.sh"
 
 local windows = noctalia.state.get(STATE_KEY) or {}
 local hovered = nil        -- icon whose preview is showing
@@ -36,15 +40,25 @@ local function showPreview(window)
   noctalia.layer.show("preview")
 end
 
-local function restore(address)
-  hidePreview()
-  -- Same as SUPER + M on a minimized window: move it to the current workspace and focus it.
-  -- minimized-windows.sh then deletes its snapshot and unmutes it.
-  local lua = "hl.dispatch(hl.dsp.window.move({ workspace = hl.get_active_workspace(), window = \"address:"
-    .. address .. "\" })); hl.dispatch(hl.dsp.focus({ window = \"address:" .. address .. "\" }))"
+-- Left click. Noctalia doesn't pass modifier keys to click callbacks, so the decision is
+-- made inside Hyprland, which knows whether Shift is held right now:
+--   Shift held -> unmute the window (minimized-windows.sh unmute), it stays minimized
+--   otherwise  -> same as SUPER + M on a minimized window: move it to the current workspace
+--                 and focus it (minimized-windows.sh then deletes its snapshot and unmutes it)
+-- If hl.is_key_down isn't available, held() is false and a click simply restores.
+local function clicked(address)
+  local short = string.gsub(string.gsub(address, "^0x", ""), "[^%x]", "")
+  local target = "address:" .. address
+  local lua = "local function held(k) local ok, v = pcall(hl.is_key_down, k) return ok and v == true end "
+    .. "if held(\"Shift_L\") or held(\"Shift_R\") then "
+    .. "hl.exec_cmd(\"" .. HELPER .. " unmute " .. short .. "\") "
+    .. "else "
+    .. "hl.dispatch(hl.dsp.window.move({ workspace = hl.get_active_workspace(), window = \"" .. target .. "\" })); "
+    .. "hl.dispatch(hl.dsp.focus({ window = \"" .. target .. "\" })) "
+    .. "end"
   noctalia.runAsync({ "hyprctl", "eval", lua }, function(result)
     if result.exitCode ~= 0 then
-      noctalia.log("Minimized windows: restoring " .. address .. " failed: " .. (result.stderr or ""))
+      noctalia.log("Minimized windows: click on " .. address .. " failed: " .. (result.stderr or ""))
     end
   end)
 end
@@ -94,25 +108,42 @@ function onIconHover(state, key)
 end
 
 local function iconFor(window)
-  local props = {
-    key = window.address,
-    tooltip = window.title,
-    onHover = "onIconHover",
-    onClick = function() restore(window.address) end,
-  }
-  if window.icon then
-    props.path = window.icon
-    props.width = ICON_SIZE
-    props.height = ICON_SIZE
-    props.fit = "contain"
-    return ui.image(props)
+  local tooltip = window.title
+  if window.muted then
+    tooltip = tooltip .. "\nMuted - Shift + click to unmute"
   end
-  -- No icon found for this app: a generic window glyph in a hoverable row
-  props.align = "center"
-  props.justify = "center"
-  props.width = ICON_SIZE
-  props.height = ICON_SIZE
-  return ui.row(props, { ui.glyph({ name = "app-window", size = ICON_SIZE - 2 }) })
+
+  local icon
+  if window.icon then
+    icon = ui.image({
+      path = window.icon,
+      width = ICON_SIZE,
+      height = ICON_SIZE,
+      fit = "contain",
+    })
+  else
+    -- No icon found for this app: a generic window glyph
+    icon = ui.glyph({ name = "app-window", size = ICON_SIZE - 2 })
+  end
+
+  local children = { icon }
+  if window.muted then
+    -- Mute indicator next to the icon (Noctalia has no overlay container for a badge)
+    table.insert(children, ui.glyph({ name = "volume-off", size = MUTE_GLYPH_SIZE, color = "error" }))
+  end
+
+  -- Hover, tooltip and click live on the row, so the mute glyph is part of the button
+  return ui.row({
+    key = window.address,
+    tooltip = tooltip,
+    onHover = "onIconHover",
+    onClick = function() clicked(window.address) end,
+    gap = 1,
+    align = "center",
+    justify = "center",
+    minWidth = ICON_SIZE,
+    height = ICON_SIZE,
+  }, children)
 end
 
 local function render(vertical)

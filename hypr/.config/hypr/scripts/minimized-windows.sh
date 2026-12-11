@@ -11,10 +11,72 @@
 # Audio streams are matched to a window by process: the window's PID and all its child
 # processes. Apps that share one process for several windows (e.g. two browser windows) are
 # muted together. Needs: socat, jq, pactl.
+#
+# Audio state per minimized window, in $state (file names = window address without 0x):
+#   <addr>          PIDs of the window's process tree (exists while it is minimized)
+#   <addr>.audio    at least one of its streams was muted (shown as a mute icon in the bar)
+#   <addr>.unmuted  unmuted by hand (Shift + click in the bar): stays audible until restored
+#
+# "minimized-windows.sh unmute <addr>" unmutes one minimized window (used by the bar widget).
 
 snapdir="${XDG_RUNTIME_DIR:-/tmp}/minimized-windows"
 state="${XDG_RUNTIME_DIR:-/tmp}/minimized-windows-audio"
 sock="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
+
+# PID and all descendants of a process, one per line
+pid_tree() {
+    printf '%s\n' "$1"
+    for child in $(ps -o pid= --ppid "$1" 2>/dev/null); do
+        pid_tree "$child"
+    done
+}
+
+# Sink inputs (audio streams) as "ID PID" lines
+streams() {
+    pactl -f json list sink-inputs 2>/dev/null |
+        jq -r '.[] | "\(.index) \(.properties["application.process.id"] // "")"'
+}
+
+# Set mute (1/0) on every stream whose PID is listed in file $1
+set_mute_for() {
+    pids_file="$1"; mute="$2"
+    streams | while read -r id pid; do
+        [ -n "$pid" ] && grep -qx "$pid" "$pids_file" && pactl set-sink-input-mute "$id" "$mute" && echo "$id"
+    done
+}
+
+minimize() {   # $1 = window address without 0x
+    pid=$(hyprctl clients -j | jq -r --arg a "0x$1" '.[] | select(.address == $a) | .pid')
+    [ -n "$pid" ] && [ "$pid" != "null" ] || return
+    rm -f "$state/$1.audio" "$state/$1.unmuted"
+    pid_tree "$pid" > "$state/$1"
+    [ -n "$(set_mute_for "$state/$1" 1)" ] && touch "$state/$1.audio"
+}
+
+restore() {    # $1 = window address without 0x
+    rm -f "$snapdir/$1"-*.jpg
+    [ -f "$state/$1" ] || return
+    set_mute_for "$state/$1" 0 >/dev/null
+    rm -f "$state/$1" "$state/$1.audio" "$state/$1.unmuted"
+}
+
+unmute() {     # $1 = window address without 0x; stays minimized but audible
+    [ -f "$state/$1" ] || return
+    set_mute_for "$state/$1" 0 >/dev/null
+    touch "$state/$1.unmuted"
+    rm -f "$state/$1.audio"
+}
+
+forget() {     # window closed (or its process ended)
+    rm -f "$snapdir/$1"-*.jpg "$state/$1" "$state/$1.audio" "$state/$1.unmuted"
+}
+
+# Called by the bar widget: unmute one window and exit (does not touch the running helper)
+if [ "${1:-}" = "unmute" ]; then
+    addr=$(printf '%s' "${2:-}" | sed 's/^0x//' | tr -cd '0-9a-fA-F')
+    [ -n "$addr" ] && unmute "$addr"
+    exit 0
+fi
 
 # Only one instance at a time (a relogin or manual start replaces the old one)
 pidfile="${XDG_RUNTIME_DIR:-/tmp}/minimized-windows.pid"
@@ -38,46 +100,6 @@ cleanup() {
 trap 'cleanup; exit 0' INT TERM HUP
 trap cleanup EXIT
 
-# PID and all descendants of a process, one per line
-pid_tree() {
-    printf '%s\n' "$1"
-    for child in $(ps -o pid= --ppid "$1" 2>/dev/null); do
-        pid_tree "$child"
-    done
-}
-
-# Sink inputs (audio streams) as "ID PID" lines
-streams() {
-    pactl -f json list sink-inputs 2>/dev/null |
-        jq -r '.[] | "\(.index) \(.properties["application.process.id"] // "")"'
-}
-
-# Set mute (1/0) on every stream whose PID is listed in file $1
-set_mute_for() {
-    pids_file="$1"; mute="$2"
-    streams | while read -r id pid; do
-        [ -n "$pid" ] && grep -qx "$pid" "$pids_file" && pactl set-sink-input-mute "$id" "$mute"
-    done
-}
-
-minimize() {   # $1 = window address without 0x
-    pid=$(hyprctl clients -j | jq -r --arg a "0x$1" '.[] | select(.address == $a) | .pid')
-    [ -n "$pid" ] && [ "$pid" != "null" ] || return
-    pid_tree "$pid" > "$state/$1"
-    set_mute_for "$state/$1" 1
-}
-
-restore() {    # $1 = window address without 0x
-    rm -f "$snapdir/$1"-*.jpg
-    [ -f "$state/$1" ] || return
-    set_mute_for "$state/$1" 0
-    rm -f "$state/$1"
-}
-
-forget() {     # window closed (or its process ended)
-    rm -f "$snapdir/$1"-*.jpg "$state/$1"
-}
-
 # New audio streams from an app that is currently minimized get muted right away
 pactl subscribe 2>/dev/null | while read -r line; do
     case "$line" in
@@ -86,7 +108,9 @@ pactl subscribe 2>/dev/null | while read -r line; do
             pid=$(streams | awk -v i="$id" '$1 == i { print $2 }')
             [ -n "$pid" ] || continue
             for f in "$state"/*; do
-                [ -f "$f" ] && grep -qx "$pid" "$f" && { pactl set-sink-input-mute "$id" 1; break; }
+                case "$f" in *.audio|*.unmuted) continue ;; esac
+                [ -f "$f.unmuted" ] && continue
+                [ -f "$f" ] && grep -qx "$pid" "$f" && { pactl set-sink-input-mute "$id" 1; touch "$f.audio"; break; }
             done
             ;;
     esac

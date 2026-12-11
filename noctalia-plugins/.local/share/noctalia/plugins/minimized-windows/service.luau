@@ -1,17 +1,21 @@
 --!nonstrict
 -- Minimized Windows - service.
 -- Publishes the windows in Hyprland's special:minimized workspace to the plugin state
--- key "minimized" as a list of { address, class, title, icon, snapshot }.
+-- key "minimized" as a list of { address, class, title, icon, snapshot, muted }.
+-- muted = its audio was muted on minimize (minimized-windows.sh marks that with an
+-- "<address>.audio" file and removes it again when the window is unmuted by hand).
 -- Hyprland's event socket triggers a refresh after relevant changes.
 
 local STATE_KEY = "minimized"
 local WORKSPACE = "special:minimized"
 local SEPARATOR = "__MINIMIZED_WINDOWS_SNAPSHOTS__"
+local AUDIO_SEPARATOR = "__MINIMIZED_WINDOWS_AUDIO__"
 local STREAM_REFRESH_MARKER = "__MINIMIZED_WINDOWS_STREAM_REFRESH__"
 local ICON_SIZE = 32
 
 local runtimeDir = noctalia.getenv("XDG_RUNTIME_DIR") or "/tmp"
 local snapDir = runtimeDir .. "/minimized-windows"
+local audioDir = runtimeDir .. "/minimized-windows-audio"
 
 local refreshInFlight = false
 local refreshPending = false
@@ -40,7 +44,19 @@ local function snapshotsByAddress(listing)
   return result
 end
 
-local function publish(clientsJson, listing)
+-- Windows whose audio is currently muted: "<address without 0x>.audio" marker files
+local function mutedByAddress(listing)
+  local result = {}
+  for line in string.gmatch(listing, "[^\n]+") do
+    local addr = string.match(line, "^(%x+)%.audio$")
+    if addr then
+      result[addr] = true
+    end
+  end
+  return result
+end
+
+local function publish(clientsJson, listing, audioListing)
   local clients, err = noctalia.json.decode(clientsJson)
   if type(clients) ~= "table" then
     logError("invalid Hyprland JSON" .. (err and (": " .. err) or ""))
@@ -49,6 +65,7 @@ local function publish(clientsJson, listing)
   loggedError = false
 
   local snapshots = snapshotsByAddress(listing)
+  local muted = mutedByAddress(audioListing)
   local windows = {}
   for _, client in ipairs(clients) do
     local workspace = client.workspace
@@ -61,6 +78,7 @@ local function publish(clientsJson, listing)
         title = (client.title ~= nil and client.title ~= "") and client.title or class,
         icon = (class ~= "") and noctalia.appIconPath(class, ICON_SIZE) or nil,
         snapshot = snapshots[short],
+        muted = muted[short] == true,
         focusHistory = tonumber(client.focusHistoryID) or 0,
       })
     end
@@ -83,7 +101,8 @@ local function refresh()
   refreshInFlight = true
 
   local command = "clients=$(hyprctl -j clients) || exit 1; printf '%s\\n" .. SEPARATOR .. "\\n' \"$clients\"; "
-    .. "ls -1 " .. shellQuote(snapDir) .. " 2>/dev/null; exit 0"
+    .. "ls -1 " .. shellQuote(snapDir) .. " 2>/dev/null; printf '\\n" .. AUDIO_SEPARATOR .. "\\n'; "
+    .. "ls -1 " .. shellQuote(audioDir) .. " 2>/dev/null; exit 0"
   local started = noctalia.runAsync(command, function(result)
     -- pcall: an error while publishing must not leave refreshInFlight stuck, which
     -- would silently stop every later update
@@ -93,9 +112,17 @@ local function refresh()
       else
         -- No trailing newline required: the host may trim the output, and when there are
         -- no snapshots nothing follows the separator
-        local s, e = string.find(result.stdout, "\n" .. SEPARATOR, 1, true)
+        local out = result.stdout
+        local s, e = string.find(out, "\n" .. SEPARATOR, 1, true)
         if s then
-          publish(string.sub(result.stdout, 1, s - 1), string.sub(result.stdout, e + 1))
+          local rest = string.sub(out, e + 1)
+          local snapListing, audioListing = rest, ""
+          local a, b = string.find(rest, "\n" .. AUDIO_SEPARATOR, 1, true)
+          if a then
+            snapListing = string.sub(rest, 1, a - 1)
+            audioListing = string.sub(rest, b + 1)
+          end
+          publish(string.sub(out, 1, s - 1), snapListing, audioListing)
         else
           logError("incomplete hyprctl output")
         end

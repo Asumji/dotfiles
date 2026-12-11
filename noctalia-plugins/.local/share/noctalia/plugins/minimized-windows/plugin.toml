@@ -13,9 +13,9 @@ plugin_api = 36
 author = "Asumji"
 license = "MIT"
 icon = "app-window"
-description = "Icons for minimized Hyprland windows with snapshot preview and click to restore"
+description = "Icons for minimized Hyprland windows with snapshot preview, click to restore and mute indicator"
 tags = ["hyprland", "taskbar", "bar"]
-dependencies = ["socat", "jq", "grim"]
+dependencies = ["socat", "jq", "grim", "pactl"]
 
 [[service]]
 id = "state"
