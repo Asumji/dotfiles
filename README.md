@@ -12,7 +12,8 @@ separate SSD, NVIDIA RTX 3060, three monitors.
 | Noctalia | Bar, launcher, notifications, lock screen, wallpaper; plugins for special workspaces, screen recording and a custom "Minimized Windows" taskbar |
 | KDE Plasma | Crimson Orbit color scheme, panels, shortcuts, KWin settings (copied, see [KDE and Noctalia](#kde-and-noctalia-copied-not-linked)) |
 | kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes; title bar + blur in KDE only |
-| Extras | Bongo Cat overlay, Steam games in the launcher (start Steam silently), minimized windows muted, KWallet as keyring in Hyprland |
+| Neovim | Minimal `init.lua`: 4-wide indentation with spaces |
+| Extras | Bongo Cat overlay, Steam games in the launcher (start Steam silently), minimized windows muted, KWallet as keyring in Hyprland, TuxBlox (Roblox Studio) window fix |
 
 ## Repo layout
 
@@ -24,6 +25,8 @@ dotfiles/
 │       ├── conf/                 monitor, autostart, binds, windowrules, theme, ...
 │       └── scripts/              helper scripts (see below)
 ├── kitty/              stow package -> ~/.config/kitty
+├── nvim/               stow package -> ~/.config/nvim
+├── tuxblox/            stow package -> ~/.local/bin/tuxblox-mapwindows
 ├── wallpapers/         stow package -> ~/Pictures/Wallpapers
 ├── noctalia-plugins/   stow package -> ~/.local/share/noctalia/plugins/minimized-windows
 ├── kde/                copies of KDE config files     (desktop-sync.sh)
@@ -116,10 +119,10 @@ git clone https://github.com/Asumji/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 
 # Create the parent folders first, so stow links only these folders and not their parents
-mkdir -p ~/.config ~/Pictures ~/.local/share/noctalia/plugins
+mkdir -p ~/.config/nvim ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin
 
-stow hypr kitty wallpapers noctalia-plugins
-chmod +x hypr/.config/hypr/scripts/*.sh scripts/*.sh
+stow hypr kitty nvim wallpapers noctalia-plugins tuxblox
+chmod +x hypr/.config/hypr/scripts/*.sh scripts/*.sh tuxblox/.local/bin/*
 
 # KDE + Noctalia settings: log out of Plasma first (e.g. run this from Hyprland or a TTY)
 ./scripts/desktop-sync.sh import
@@ -200,7 +203,8 @@ monitor arrangement (machine-specific), KWallet.
 | SUPER + CTRL + M | Restore the focused window to the current workspace |
 
 Minimized windows are muted. The Minimized Windows bar widget shows one icon per window:
-hover for a snapshot, left click to restore, right click to close.
+hover for a snapshot, left click to restore, right click to close, SHIFT + left click to
+unmute / mute again (a small speaker next to the icon shows the state).
 
 **Workspaces**
 
@@ -232,6 +236,10 @@ Started by `conf/autostart.lua` when Hyprland starts:
   board doesn't wake from S3 under Linux. That's system config, not part of this repo.
 - **Secure Boot** is set up with `sbctl` (own keys + Microsoft's). Also system config, not in
   this repo; keep a backup of `/var/lib/sbctl` elsewhere.
+
+- **TuxBlox / Roblox Studio** with virtual desktop on: Wine creates the desktop window but
+  never shows it. `tuxblox-mapwindows <pid>` (pid of the Studio process, shown by TuxBlox)
+  maps all of the session's hidden windows. Needs `xdotool` and `xorg-xwininfo`.
 
 ## License
 
