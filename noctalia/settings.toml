@@ -106,7 +106,10 @@ frame_rate = 30
 video_qp = 24
 
 [plugins]
-enabled = [ "jamesfeeder/special-workspaces", "noctalia/screen_recorder", "timo/minimized-windows", "asumji/minimized-windows" ]
+enabled = [ "jamesfeeder/special-workspaces", "noctalia/screen_recorder", "asumji/minimized-windows" ]
+
+[shell.launcher]
+pinned = [ "tuxblox-roblox-studio" ]
 
 [theme]
 builtin = "Noctalia"

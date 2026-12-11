@@ -29,10 +29,11 @@ dotfiles/
 ├── tuxblox/            stow package -> ~/.local/bin/tuxblox-mapwindows
 ├── wallpapers/         stow package -> ~/Pictures/Wallpapers
 ├── noctalia-plugins/   stow package -> ~/.local/share/noctalia/plugins/minimized-windows
+├── system/             files for /etc, applied by install.sh --system (see system/README.md)
 ├── kde/                copies of KDE config files     (desktop-sync.sh)
 ├── noctalia/           copy of Noctalia's settings     (desktop-sync.sh)
 ├── scripts/
-│   ├── install.sh      installs everything (packages, links, settings)
+│   ├── install.sh      installs everything (packages, links, plugins, settings, system)
 │   └── desktop-sync.sh export/import for KDE + Noctalia
 └── LICENSE
 ```
@@ -118,20 +119,29 @@ Enable them under Noctalia Settings (SUPER + ,) → Plugins, then add their widg
 ```bash
 git clone https://github.com/Asumji/dotfiles.git ~/dotfiles
 cd ~/dotfiles
-./scripts/install.sh --packages
+./scripts/install.sh --packages --system
 ```
 
-`scripts/install.sh` does everything below; without `--packages` it skips step 1.
+Best run from a Hyprland session (Noctalia has to be running to install its plugins). The
+script says what it's doing at every step and asks before changing anything important:
 
-1. Installs the packages from [Dependencies](#dependencies) (AUR ones with `yay` or `paru` if present)
-2. Creates the parent folders, moves files that are in the way of a link to
-   `~/.cache/dotfiles-backup-<date>/`, then links every stow package
-3. Makes the scripts executable
-4. Copies the KDE + Noctalia settings into place (`desktop-sync.sh import`). Skipped in a
-   Plasma session, because Plasma would overwrite them on logout; run it from Hyprland or a TTY
+1. **Packages** (`--packages`): everything from [Dependencies](#dependencies); offers to build
+   `yay` if no AUR helper is installed. With `--system` also the kernel, driver, boot and
+   service packages
+2. **Dotfiles**: creates the parent folders, moves files in the way of a link to
+   `~/.cache/dotfiles-backup-<date>/`, links every stow package, makes the scripts executable
+3. **Noctalia plugins**: installs and enables every plugin listed in
+   `noctalia/settings.toml` (`noctalia msg plugins enable …`), before the settings are applied
+4. **KDE + Noctalia settings**: copies them into place (`desktop-sync.sh import`), then
+   restarts Noctalia. Warns first if your current settings differ from the repo (on the PC
+   they come from, export instead). Skipped in a Plasma session
+5. **System config** (`--system`): the files in [`system/`](system/README.md) with a diff and a
+   question per file, then rebuilds the boot images, enables the services, hides the uwsm login
+   entry, offers a Windows boot entry and checks the Timeshift schedule
+6. **To-do list** of what can't or shouldn't be automated (Secure Boot keys, fstab, hostname, ...)
 
-Options: `--no-import` (skip step 4), `--yes` (don't ask), `--dry-run` (only show what would
-happen). Running it again is safe: links that already point into the repo are left alone.
+Options: `--no-import`, `--yes` (don't ask), `--dry-run` (only show what would happen).
+Running it again is safe.
 
 <details>
 <summary>Manual installation</summary>
@@ -253,10 +263,12 @@ Started by `conf/autostart.lua` when Hyprland starts:
 
 - **Bongo Cat** runs through XWayland. Native Wayland apps can't receive clicks through its
   transparent window; XWayland apps (e.g. Spotify) can.
-- **Sleep** uses `s2idle` (`mem_sleep_default=s2idle` in `/etc/kernel/cmdline`) because this
-  board doesn't wake from S3 under Linux. That's system config, not part of this repo.
-- **Secure Boot** is set up with `sbctl` (own keys + Microsoft's). Also system config, not in
-  this repo; keep a backup of `/var/lib/sbctl` elsewhere.
+- **Sleep** uses `s2idle` (`mem_sleep_default=s2idle` in `system/etc/kernel/cmdline`) because
+  this board doesn't wake from S3 under Linux.
+- **Secure Boot** is set up with `sbctl` (own keys + Microsoft's). The keys are never part of
+  this repo; the install script prints the steps. Keep a backup of `/var/lib/sbctl` elsewhere.
+- **Keyboard**: the ROCCAT Vulcan AIMO's extra `-1` interface is disabled in `conf/input.lua`,
+  it could get a stuck Caps Lock of its own.
 
 - **TuxBlox / Roblox Studio** with virtual desktop on: Wine creates the desktop window but
   never shows it. `tuxblox-mapwindows <pid>` (pid of the Studio process, shown by TuxBlox)
