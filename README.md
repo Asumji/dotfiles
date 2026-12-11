@@ -32,6 +32,7 @@ dotfiles/
 ├── kde/                copies of KDE config files     (desktop-sync.sh)
 ├── noctalia/           copy of Noctalia's settings     (desktop-sync.sh)
 ├── scripts/
+│   ├── install.sh      installs everything (packages, links, settings)
 │   └── desktop-sync.sh export/import for KDE + Noctalia
 └── LICENSE
 ```
@@ -117,7 +118,25 @@ Enable them under Noctalia Settings (SUPER + ,) → Plugins, then add their widg
 ```bash
 git clone https://github.com/Asumji/dotfiles.git ~/dotfiles
 cd ~/dotfiles
+./scripts/install.sh --packages
+```
 
+`scripts/install.sh` does everything below; without `--packages` it skips step 1.
+
+1. Installs the packages from [Dependencies](#dependencies) (AUR ones with `yay` or `paru` if present)
+2. Creates the parent folders, moves files that are in the way of a link to
+   `~/.cache/dotfiles-backup-<date>/`, then links every stow package
+3. Makes the scripts executable
+4. Copies the KDE + Noctalia settings into place (`desktop-sync.sh import`). Skipped in a
+   Plasma session, because Plasma would overwrite them on logout; run it from Hyprland or a TTY
+
+Options: `--no-import` (skip step 4), `--yes` (don't ask), `--dry-run` (only show what would
+happen). Running it again is safe: links that already point into the repo are left alone.
+
+<details>
+<summary>Manual installation</summary>
+
+```bash
 # Create the parent folders first, so stow links only these folders and not their parents
 mkdir -p ~/.config/nvim ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin
 
@@ -127,6 +146,8 @@ chmod +x hypr/.config/hypr/scripts/*.sh scripts/*.sh tuxblox/.local/bin/*
 # KDE + Noctalia settings: log out of Plasma first (e.g. run this from Hyprland or a TTY)
 ./scripts/desktop-sync.sh import
 ```
+
+</details>
 
 Then log in to Hyprland and check:
 
