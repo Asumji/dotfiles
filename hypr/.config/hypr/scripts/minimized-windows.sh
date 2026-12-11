@@ -3,7 +3,8 @@
 # Replaces minimize-audio.sh. Listens to Hyprland's events and:
 #   - mutes a window's audio while it is in special:minimized, unmutes it when restored
 #     (also mutes sounds a minimized app starts later)
-#   - deletes a window's preview snapshot as soon as it is restored or closed
+#   - deletes a window's preview snapshot and remembered monitor as soon as it is restored
+#     or closed
 #   - removes leftover snapshots when it starts, and all snapshots when it stops
 # Snapshots are written by minimize-window.sh into $XDG_RUNTIME_DIR/minimized-windows,
 # which lives in RAM and is wiped at logout, reboot and shutdown anyway.
@@ -56,7 +57,7 @@ minimize() {   # $1 = window address without 0x
 }
 
 restore() {    # $1 = window address without 0x
-    rm -f "$snapdir/$1"-*.jpg
+    rm -f "$snapdir/$1"-*.jpg "$snapdir/$1.monitor"
     [ -f "$state/$1" ] || return
     set_mute_for "$state/$1" 0 >/dev/null
     rm -f "$state/$1" "$state/$1.audio" "$state/$1.unmuted"
@@ -84,7 +85,7 @@ toggle_mute() {
 }
 
 forget() {     # window closed (or its process ended)
-    rm -f "$snapdir/$1"-*.jpg "$state/$1" "$state/$1.audio" "$state/$1.unmuted"
+    rm -f "$snapdir/$1"-*.jpg "$snapdir/$1.monitor" "$state/$1" "$state/$1.audio" "$state/$1.unmuted"
 }
 
 # Called by the bar widget: change one window's mute state and exit (does not touch the

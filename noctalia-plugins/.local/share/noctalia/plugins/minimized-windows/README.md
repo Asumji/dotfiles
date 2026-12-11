@@ -4,7 +4,7 @@ Noctalia bar widget for Hyprland's `special:minimized` workspace (SUPER + M mini
 
 - One icon per minimized window, with the window title as tooltip
 - Hover: a snapshot of the window, taken at the moment it was minimized
-- Click: the window comes back to the current workspace and gets focus
+- Click: the window comes back to the screen it was minimized on and gets focus
 - Muted windows (audio is muted while minimized) show a small red crossed-out speaker;
   Shift + click unmutes the window without restoring it (plain speaker), Shift + click
   again mutes it again

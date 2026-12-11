@@ -12,6 +12,7 @@ local ICON_SIZE = 16
 local MUTE_GLYPH_SIZE = 10
 local GAP = 6
 local HELPER = "~/.config/hypr/scripts/minimized-windows.sh"
+local RESTORE = "~/.config/hypr/scripts/restore-window.sh"
 
 local windows = noctalia.state.get(STATE_KEY) or {}
 local hovered = nil        -- icon whose preview is showing
@@ -44,18 +45,17 @@ end
 -- Left click. Noctalia doesn't pass modifier keys to click callbacks, so the decision is
 -- made inside Hyprland, which knows whether Shift is held right now:
 --   Shift held -> toggle the window's mute (minimized-windows.sh toggle-mute), it stays minimized
---   otherwise  -> same as SUPER + M on a minimized window: move it to the current workspace
---                 and focus it (minimized-windows.sh then deletes its snapshot and unmutes it)
+--   otherwise  -> same as SUPER + M on a minimized window: restore-window.sh puts it back on
+--                 the screen it was minimized on and focuses it (minimized-windows.sh then
+--                 deletes its snapshot and unmutes it)
 -- If hl.is_key_down isn't available, held() is false and a click simply restores.
 local function clicked(address)
   local short = string.gsub(string.gsub(address, "^0x", ""), "[^%x]", "")
-  local target = "address:" .. address
   local lua = "local function held(k) local ok, v = pcall(hl.is_key_down, k) return ok and v == true end "
     .. "if held(\"Shift_L\") or held(\"Shift_R\") then "
     .. "hl.exec_cmd(\"" .. HELPER .. " toggle-mute " .. short .. "\") "
     .. "else "
-    .. "hl.dispatch(hl.dsp.window.move({ workspace = hl.get_active_workspace(), window = \"" .. target .. "\" })); "
-    .. "hl.dispatch(hl.dsp.focus({ window = \"" .. target .. "\" })) "
+    .. "hl.exec_cmd(\"" .. RESTORE .. " " .. short .. "\") "
     .. "end"
   noctalia.runAsync({ "hyprctl", "eval", lua }, function(result)
     if result.exitCode ~= 0 then

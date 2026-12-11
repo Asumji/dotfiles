@@ -55,6 +55,7 @@ dotfiles/
 |---|---|
 | `move-window.sh` | SUPER + SHIFT + arrows: move a window, across monitors at the edges; un-fullscreens the target monitor |
 | `minimize-window.sh` | SUPER + M: silent snapshot for the hover preview, then minimize |
+| `restore-window.sh` | Restores a minimized window to the screen it was minimized on and focuses it |
 | `minimized-windows.sh` | Background helper: mutes minimized windows, deletes their snapshots on restore/close/logout, cleans leftovers at login |
 | `bongocat-fit.sh` | Stretches the Bongo Cat window over a monitor (by name or left-to-right number) |
 | `xwayland-primary.sh` | Makes a monitor the XWayland primary (X11 games open there; fixes Bongo Cat's monitor list) |
@@ -229,7 +230,7 @@ monitor arrangement (machine-specific), KWallet.
 
 | Keys | Action |
 |---|---|
-| SUPER + M | Minimize window; on a window in the drawer: restore it |
+| SUPER + M | Minimize window; on a window in the drawer: restore it to the screen it came from |
 | SUPER + SHIFT + M | Show / hide the drawer with all minimized windows |
 | SUPER + CTRL + M | Restore the focused window to the current workspace |
 

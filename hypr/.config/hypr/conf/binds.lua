@@ -42,7 +42,8 @@ hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())                      -- Pseud
 ---- Minimize ----
 -- Hyprland has no real minimize, so "minimized" windows go to a hidden special
 -- workspace called "minimized". Show it to see all of them at once.
--- Super+M toggles: a normal window gets minimized, a window in the drawer gets restored
+-- Super+M toggles: a normal window gets minimized, a window in the drawer gets restored to
+-- the screen it was minimized on (restore-window.sh) and focused
 local function is_minimized(w)
     local ws = w.workspace
     if ws and ws.name then
@@ -57,7 +58,7 @@ hl.bind(mainMod .. " + M", function()                                           
     local w = hl.get_active_window()
     if not w then return end
     if is_minimized(w) then
-        hl.dispatch(hl.dsp.window.move({ workspace = hl.get_active_workspace() }))
+        hl.exec_cmd("~/.config/hypr/scripts/restore-window.sh") -- the focused window
     else
         -- Takes a silent snapshot for the bar's hover preview, then minimizes
         hl.exec_cmd("~/.config/hypr/scripts/minimize-window.sh")
