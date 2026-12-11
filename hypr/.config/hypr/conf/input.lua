@@ -23,3 +23,12 @@ hl.device({
     name        = "epic-mouse-v1",
     sensitivity = -0.5,
 })
+
+-- ROCCAT Vulcan AIMO: the keyboard shows up as several input devices. The extra "-1"
+-- interface isn't needed for typing, but it can get a stuck Caps Lock of its own (LED off,
+-- everything typed in uppercase after switching windows). Turning it off prevents that.
+-- Tested: typing, FN, media and macro keys still work without it.
+hl.device({
+    name    = "roccat-roccat-vulcan-aimo-1",
+    enabled = false,
+})
