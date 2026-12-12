@@ -260,7 +260,7 @@ unmute / mute again (a small speaker next to the icon shows the state).
 | Keys | Action |
 |---|---|
 | SUPER + PLUS | New virtual desktop (a new workspace on every monitor) |
-| SUPER + CTRL + ← / → | Previous / next virtual desktop |
+| SUPER + CTRL + ← / → | Previous / next virtual desktop (wraps around) |
 | SUPER + 1 … 0 | Switch to desktop 1 … 10 |
 | SUPER + SHIFT + 1 … 0 | Move window to desktop 1 … 10, same monitor (Bongo Cat: move it to screen N instead) |
 | SUPER + mouse wheel | Next / previous desktop |

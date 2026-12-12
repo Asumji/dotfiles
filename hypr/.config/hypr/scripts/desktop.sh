@@ -10,8 +10,8 @@
 # once you leave them (Hyprland removes empty workspaces).
 #
 #   desktop.sh go N     switch every monitor to desktop N (focus stays on your monitor)
-#   desktop.sh next     next existing desktop (nothing happens on the last one)
-#   desktop.sh prev     previous existing desktop
+#   desktop.sh next     next existing desktop, after the last one back to the first
+#   desktop.sh prev     previous existing desktop, before the first one to the last
 #   desktop.sh new      create the first free desktop and switch to it
 #   desktop.sh move N   move the focused window to desktop N, on the same monitor
 #   desktop.sh list     show all desktops with their windows per monitor (alias: desktops)
@@ -74,12 +74,13 @@ case "$1" in
     go)   go "$2" ;;
     next|prev)
         cur=$(current)
+        # Wraps around: past the last desktop to the first one, and back
         if [ "$1" = next ]; then
-            target=$(existing | awk -v c="$cur" '$1 > c { print; exit }')
+            target=$(existing | awk -v c="$cur" 'NR == 1 { first = $1 } $1 > c && !t { t = $1 } END { print (t ? t : first) }')
         else
-            target=$(existing | awk -v c="$cur" '$1 < c { t = $1 } END { if (t) print t }')
+            target=$(existing | awk -v c="$cur" '$1 < c { t = $1 } { last = $1 } END { print (t ? t : last) }')
         fi
-        [ -n "$target" ] && go "$target"; exit 0 ;;
+        [ -n "$target" ] && [ "$target" != "$cur" ] && go "$target"; exit 0 ;;
     new)
         cur=$(current)
         used=$(existing)
