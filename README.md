@@ -13,6 +13,7 @@ separate SSD, NVIDIA RTX 3060, three monitors.
 | KDE Plasma | Crimson Orbit color scheme, panels, shortcuts, KWin settings (copied, see [KDE and Noctalia](#kde-and-noctalia-copied-not-linked)) |
 | kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes; title bar + blur in KDE only |
 | Neovim | Minimal `init.lua`: 4-wide indentation with spaces |
+| zsh | Powerlevel10k prompt, fastfetch on start, aliases (`nv`, `ll`, `py`, `shortcuts`, `mntWin`, `sTailscale`) |
 | Extras | Bongo Cat overlay, Steam games in the launcher (start Steam silently), minimized windows muted, KWallet as keyring in Hyprland, TuxBlox (Roblox Studio) window fix |
 
 ## Repo layout
@@ -26,7 +27,7 @@ dotfiles/
 │       └── scripts/              helper scripts (see below)
 ├── kitty/              stow package -> ~/.config/kitty
 ├── nvim/               stow package -> ~/.config/nvim
-├── zsh/                stow package -> ~/.zshrc
+├── zsh/                stow package -> ~/.zshrc, ~/.p10k.zsh
 ├── tuxblox/            stow package -> ~/.local/bin/tuxblox-mapwindows
 ├── wallpapers/         stow package -> ~/Pictures/Wallpapers
 ├── noctalia-plugins/   stow package -> ~/.local/share/noctalia/plugins/minimized-windows
@@ -71,14 +72,15 @@ All from the official repos unless marked **AUR**.
 **Core**
 
 ```bash
-sudo pacman -S --needed hyprland noctalia kitty git stow \
+sudo pacman -S --needed hyprland noctalia kitty neovim git stow \
+    zsh zsh-theme-powerlevel10k fastfetch \
     xdg-desktop-portal-hyprland hyprpolkitagent plasma-integration
 ```
 
 **Used by the scripts**
 
 ```bash
-sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng
+sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo
 ```
 
 | Package | Needed for |
@@ -89,6 +91,7 @@ sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng
 | `xorg-xrandr` | Setting the XWayland primary monitor |
 | `libpulse` | `pactl`, muting minimized windows (works with PipeWire) |
 | `procps-ng` | `ps`, finding a window's child processes |
+| `xdotool`, `xorg-xwininfo` | `tuxblox-mapwindows`, showing TuxBlox's hidden Wine windows |
 
 **Apps referenced in the config**
 
