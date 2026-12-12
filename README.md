@@ -216,6 +216,8 @@ filters, e.g. `shortcuts minim`.
 | SUPER + Space | App launcher |
 | SUPER + S | Control center |
 | SUPER + , | Noctalia settings |
+| SUPER + V | Clipboard history |
+| SUPER + C | Calculator (launcher opened in `/calc` mode) |
 | ALT + Tab / ALT + SHIFT + Tab | Window switcher |
 | SUPER + L | Lock screen |
 | Print / SUPER + SHIFT + S | Screenshot of a region |

@@ -12,6 +12,7 @@ hl.bind(mainMod .. "+Space", hl.dsp.exec_cmd(ipc .. "panel-toggle launcher"))   
 hl.bind(mainMod .. "+S", hl.dsp.exec_cmd(ipc .. "panel-toggle control-center"))     -- Control center
 hl.bind(mainMod .. "+comma", hl.dsp.exec_cmd(ipc .. "settings-toggle"))             -- Noctalia settings
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(ipc .. "panel-toggle clipboard"))       -- Clipboard history
+hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(ipc .. 'panel-toggle launcher "/calc "'))  -- Calculator (launcher in /calc mode)
 hl.bind("ALT + Tab", hl.dsp.exec_cmd(ipc .. "window-switcher hold"))
 hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(ipc .. "window-switcher hold reverse"))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd(ipc .. "session lock"))                  -- Lock screen
