@@ -13,7 +13,7 @@ separate SSD, NVIDIA RTX 3060, three monitors.
 | KDE Plasma | Crimson Orbit color scheme, panels, shortcuts, KWin settings (copied, see [KDE and Noctalia](#kde-and-noctalia-copied-not-linked)) |
 | kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes; title bar + blur in KDE only |
 | Neovim | Minimal `init.lua`: 4-wide indentation with spaces |
-| zsh | Powerlevel10k prompt, fastfetch on start, aliases (`nv`, `ll`, `py`, `shortcuts`, `mntWin`, `sTailscale`) |
+| zsh | Powerlevel10k prompt, fastfetch on start, aliases (`nv`, `ll`, `py`, `shortcuts`, `desktops`, `mntWin`, `sTailscale`) |
 | Extras | Bongo Cat overlay, Steam games in the launcher (start Steam silently), minimized windows muted, KWallet as keyring in Hyprland, TuxBlox (Roblox Studio) window fix |
 
 ## Repo layout
@@ -59,7 +59,7 @@ dotfiles/
 | `move-window.sh` | SUPER + SHIFT + arrows: move a window, across monitors at the edges; un-fullscreens the target monitor |
 | `minimize-window.sh` | SUPER + M: silent snapshot for the hover preview, then minimize |
 | `restore-window.sh` | Restores a minimized window to the screen it was minimized on and focuses it |
-| `desktop.sh` | Virtual desktops: switches all monitors together (new / next / prev / go N / move N) |
+| `desktop.sh` | Virtual desktops: switches all monitors together (new / next / prev / go N / move N); `list` shows all desktops and their windows (alias `desktops`) |
 | `minimized-windows.sh` | Background helper: mutes minimized windows, deletes their snapshots on restore/close/logout, cleans leftovers at login |
 | `bongocat-fit.sh` | Stretches the Bongo Cat window over a monitor (by name or left-to-right number) |
 | `xwayland-primary.sh` | Makes a monitor the XWayland primary (X11 games open there; fixes Bongo Cat's monitor list) |
@@ -199,7 +199,9 @@ monitor arrangement (machine-specific), KWallet.
 
 **Virtual desktops** switch all three monitors at once: desktop N is workspace N on the MSI,
 10+N on the DELL and 20+N on the HP. They aren't saved; every login starts on desktop 1, and
-empty desktops disappear when you leave them.
+empty desktops disappear when you leave them. `desktops` (zsh alias for `desktop.sh list`)
+shows which desktops exist and what's open on them; the bar's workspace widget shows plain
+pills without numbers, since the numbers differ per monitor.
 
 The full, current list with the command behind each bind: `shortcuts` (an alias in `.zshrc`
 for `scripts/keybinds.sh`, which reads them from the running Hyprland). `shortcuts <text>`

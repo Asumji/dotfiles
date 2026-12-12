@@ -10,6 +10,7 @@ alias ll="ls -la"
 alias py="python3"
 alias python="python3"
 alias shortcuts="$HOME/dotfiles/scripts/keybinds.sh"   # all Hyprland keybinds (shortcuts <text> filters)
+alias desktops="$HOME/.config/hypr/scripts/desktop.sh list"   # virtual desktops and their windows
 mount_windows() {
 	sudo umount -l /mnt/windows
 	sudo mount -a

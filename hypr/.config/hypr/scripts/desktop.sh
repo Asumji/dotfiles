@@ -14,11 +14,14 @@
 #   desktop.sh prev     previous existing desktop
 #   desktop.sh new      create the first free desktop and switch to it
 #   desktop.sh move N   move the focused window to desktop N, on the same monitor
+#   desktop.sh list     show all desktops with their windows per monitor (alias: desktops)
 #
 # Needs: jq. Used by SUPER + PLUS, SUPER + CTRL + LEFT/RIGHT, SUPER + [1-0], SUPER + scroll.
 
 # monitor:offset, in the order the monitors are switched (left to right)
 MONITORS="DP-1:10 HDMI-A-2:0 DP-2:20"
+# Friendly names for "desktop.sh list"
+LABELS="DP-1:DELL HDMI-A-2:MSI DP-2:HP"
 MAX=10
 
 monitors_json=$(hyprctl monitors -j) || exit 1
@@ -92,6 +95,41 @@ case "$1" in
         off=$(offset_of "$name")
         [ -n "$off" ] || off=0
         hyprctl eval "hl.dispatch(hl.dsp.window.move({ workspace = \"$((off + n))\" }))" >/dev/null ;;
+    list)
+        if [ -t 1 ]; then
+            C=$(printf '\033[38;5;161m') C2=$(printf '\033[38;5;204m') G=$(printf '\033[32m')
+            D=$(printf '\033[2m') B=$(printf '\033[1m') R=$(printf '\033[0m')
+        else
+            C='' C2='' G='' D='' B='' R=''
+        fi
+        cur=$(current)
+        clients=$(hyprctl clients -j)
+        printf '\n%s  ╭──────────────────────────────╮%s\n' "$C" "$R"
+        printf '%s  │  %s✦  Virtual desktops%s%s         │%s\n' "$C" "$B$C2" "$R" "$C" "$R"
+        printf '%s  ╰──────────────────────────────╯%s\n' "$C" "$R"
+        shown=0
+        for n in $(existing; echo "$cur"); do echo "$n"; done | sort -nu | while read -r n; do
+            if [ "$n" = "$cur" ]; then
+                printf '\n  %s▶ Desktop %s%s  %s(current)%s\n' "$B$C2" "$n" "$R" "$G" "$R"
+            else
+                printf '\n  %s  Desktop %s%s\n' "$B" "$n" "$R"
+            fi
+            for pair in $MONITORS; do
+                name=${pair%%:*} off=${pair#*:}
+                ws=$((off + n))
+                label=$name
+                for l in $LABELS; do [ "${l%%:*}" = "$name" ] && label=${l#*:}; done
+                titles=$(printf '%s' "$clients" | jq -r --argjson ws "$ws" \
+                    '[.[] | select(.workspace.id == $ws) | .class] | if length == 0 then "" else join(", ") end')
+                count=$(printf '%s' "$clients" | jq --argjson ws "$ws" '[.[] | select(.workspace.id == $ws)] | length')
+                if [ "$count" -eq 0 ]; then
+                    printf '    %s%-5s ws %-3s empty%s\n' "$D" "$label" "$ws" "$R"
+                else
+                    printf '    %s%-5s%s %sws %-3s%s %s%d window(s)%s  %s%s%s\n' "$C" "$label" "$R" "$D" "$ws" "$R" "$B" "$count" "$R" "$D" "$titles" "$R"
+                fi
+            done
+        done
+        echo ;;
     *)
-        echo "usage: $0 go N | next | prev | new | move N" >&2; exit 1 ;;
+        echo "usage: $0 go N | next | prev | new | move N | list" >&2; exit 1 ;;
 esac

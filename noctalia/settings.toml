@@ -139,3 +139,8 @@ type = "asumji/minimized-windows:minimized-windows"
 
 [widget.network]
 show_label = false
+
+[widget.workspaces]
+display = "none"
+hide_when_empty = true
+labels_only_when_occupied = true
