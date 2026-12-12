@@ -9,7 +9,7 @@ separate SSD, NVIDIA RTX 3060, three monitors.
 | Area | What's set up |
 |---|---|
 | Hyprland | Lua config split into modules, Crimson Orbit theme (rotating crimson border, glass blur, springy animations), 3-monitor layout, window moves across screens, minimize to a hidden drawer |
-| Noctalia | Bar, launcher, notifications, lock screen, wallpaper; plugins for special workspaces, screen recording and a custom "Minimized Windows" taskbar |
+| Noctalia | Bar, launcher, notifications, lock screen, wallpaper; plugins for screen recording and a custom "Minimized Windows" taskbar |
 | KDE Plasma | Crimson Orbit color scheme, panels, shortcuts, KWin settings (copied, see [KDE and Noctalia](#kde-and-noctalia-copied-not-linked)) |
 | kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes; title bar + blur in KDE only |
 | Neovim | Minimal `init.lua`: 4-wide indentation with spaces |
@@ -114,7 +114,6 @@ yay -S ttf-meslo-nerd-font-powerlevel10k   # AUR: "MesloLGS NF", used by kitty
 
 | Plugin | Source | Extra packages |
 |---|---|---|
-| `jamesfeeder/special-workspaces` | community (built in) | `socat` |
 | `noctalia/screen_recorder` | official (built in) | `gpu-screen-recorder`, `slurp` |
 | Minimized Windows | this repo (`noctalia-plugins/`) | `socat`, `jq`, `grim` |
 
