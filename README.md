@@ -105,6 +105,16 @@ yay -S helium-browser-bin   # AUR: Helium browser (default browser)
 - `easyeffects`: started in the background
 - `steam`: native Steam; Bongo Cat is a Steam game (app id 3419430)
 
+**Other apps**
+
+```bash
+sudo pacman -S --needed avidemux-qt
+```
+
+- `avidemux-qt`: cutting videos and exporting them smaller. On Wayland + NVIDIA the preview
+  stays transparent until you set Edit → Preferences → Display → Video Display to **Qt**
+  (if needed, also turn off VDPAU under HW Accel)
+
 **Fonts**
 
 ```bash

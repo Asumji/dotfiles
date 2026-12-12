@@ -43,6 +43,8 @@ PACMAN_PACKAGES=(
     jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo
     # apps referenced in the config
     dolphin steam easyeffects kwallet-pam libsecret
+    # other apps
+    avidemux-qt
 )
 SYSTEM_PACKAGES=(
     # kernels, NVIDIA driver, boot
