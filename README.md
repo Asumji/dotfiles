@@ -59,7 +59,7 @@ dotfiles/
 | `move-window.sh` | SUPER + SHIFT + arrows: move a window, across monitors at the edges; un-fullscreens the target monitor |
 | `minimize-window.sh` | SUPER + M: silent snapshot for the hover preview, then minimize |
 | `restore-window.sh` | Restores a minimized window to the screen it was minimized on and focuses it |
-| `desktop.sh` | Virtual desktops: switches all monitors together (new / next / prev / go N / move N); `list` shows all desktops and their windows (alias `desktops`) |
+| `desktop.sh` | Virtual desktops: switches all monitors together (new / next / prev / go N / move N); `list` shows all desktops and their windows (alias `desktops`); `reset` moves every window back to desktop 1 |
 | `minimized-windows.sh` | Background helper: mutes minimized windows, deletes their snapshots on restore/close/logout, cleans leftovers at login |
 | `bongocat-fit.sh` | Stretches the Bongo Cat window over a monitor (by name or left-to-right number) |
 | `xwayland-primary.sh` | Makes a monitor the XWayland primary (X11 games open there; fixes Bongo Cat's monitor list) |
@@ -200,7 +200,9 @@ monitor arrangement (machine-specific), KWallet.
 **Virtual desktops** switch all three monitors at once: desktop N is workspace N on the MSI,
 10+N on the DELL and 20+N on the HP. They aren't saved; every login starts on desktop 1, and
 empty desktops disappear when you leave them. `desktops` (zsh alias for `desktop.sh list`)
-shows which desktops exist and what's open on them; the bar's workspace widget shows plain
+shows which desktops exist and what's open on them, and
+`~/.config/hypr/scripts/desktop.sh reset` closes all extra desktops by moving every window back
+to desktop 1 on its own monitor (no keybind); the bar's workspace widget shows plain
 pills without numbers, since the numbers differ per monitor.
 
 The full, current list with the command behind each bind: `shortcuts` (an alias in `.zshrc`

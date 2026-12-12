@@ -15,6 +15,8 @@
 #   desktop.sh new      create the first free desktop and switch to it
 #   desktop.sh move N   move the focused window to desktop N, on the same monitor
 #   desktop.sh list     show all desktops with their windows per monitor (alias: desktops)
+#   desktop.sh reset    move every window back to desktop 1 (same monitor), so the other
+#                       desktops disappear; minimized windows and pinned ones stay put
 #
 # Needs: jq. Used by SUPER + PLUS, SUPER + CTRL + LEFT/RIGHT, SUPER + [1-0], SUPER + scroll.
 
@@ -58,7 +60,9 @@ go() {   # go N: one hyprctl call, the focused monitor last so focus stays on it
     for pair in $MONITORS; do
         name=${pair%%:*} off=${pair#*:}
         printf '%s' "$monitors_json" | jq -e --arg m "$name" 'any(.[]; .name == $m)' >/dev/null || continue
-        step="hl.dispatch(hl.dsp.focus({ workspace = \"$((off + n))\" })); "
+        # Focus the monitor first: a workspace that doesn't exist yet is created on the focused
+        # monitor, so this puts it on the right screen even if a workspace rule is missing
+        step="hl.dispatch(hl.dsp.focus({ monitor = \"$name\" })); hl.dispatch(hl.dsp.focus({ workspace = \"$((off + n))\" })); "
         if [ "$name" = "$focused" ]; then last=$step; else lua="$lua$step"; fi
     done
     # Focused monitor isn't one of ours (e.g. a 4th screen): give the focus back to it
@@ -130,6 +134,16 @@ case "$1" in
             done
         done
         echo ;;
+    reset)
+        # Desktop-1 workspace of the monitor block a workspace belongs to: 1-10 -> 1, 11-20 -> 11, ...
+        hyprctl clients -j | jq -r --argjson max "$MAX" \
+            '.[] | select(.workspace.id > 0 and (.pinned | not)) | "\(.address) \(.workspace.id)"' |
+        while read -r addr ws; do
+            target=$(( (ws - 1) / MAX * MAX + 1 ))
+            [ "$ws" -ne "$target" ] &&
+                hyprctl eval "hl.dispatch(hl.dsp.window.move({ workspace = \"$target\", window = \"address:$addr\" }))" >/dev/null
+        done
+        go 1 ;;
     *)
-        echo "usage: $0 go N | next | prev | new | move N | list" >&2; exit 1 ;;
+        echo "usage: $0 go N | next | prev | new | move N | list | reset" >&2; exit 1 ;;
 esac
