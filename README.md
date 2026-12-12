@@ -28,6 +28,7 @@ dotfiles/
 ├── kitty/              stow package -> ~/.config/kitty
 ├── nvim/               stow package -> ~/.config/nvim
 ├── zsh/                stow package -> ~/.zshrc, ~/.p10k.zsh
+├── helium/             stow package -> ~/.config/helium-browser-flags.conf (KWallet as keyring)
 ├── tuxblox/            stow package -> ~/.local/bin/tuxblox-mapwindows
 ├── wallpapers/         stow package -> ~/Pictures/Wallpapers
 ├── noctalia-plugins/   stow package -> ~/.local/share/noctalia/plugins/minimized-windows
@@ -101,7 +102,9 @@ sudo pacman -S --needed dolphin steam easyeffects kwallet-pam libsecret
 yay -S helium-browser-bin   # AUR: Helium browser (default browser)
 ```
 
-- `kwallet-pam`: unlocks KWallet in Hyprland, so apps (e.g. Claude) find a keyring
+- `kwallet-pam`: unlocks KWallet in Hyprland, so apps (e.g. Claude) find a keyring.
+  Helium is told to always use it (`helium/`), otherwise it would pick a different keyring
+  in Hyprland than in Plasma and log you out of every site
 - `easyeffects`: started in the background
 - `steam`: native Steam; Bongo Cat is a Steam game (app id 3419430)
 
@@ -166,7 +169,7 @@ Running it again is safe.
 # Create the parent folders first, so stow links only these folders and not their parents
 mkdir -p ~/.config/nvim ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin
 
-stow hypr kitty nvim zsh wallpapers noctalia-plugins tuxblox
+stow hypr kitty nvim zsh helium wallpapers noctalia-plugins tuxblox
 chmod +x hypr/.config/hypr/scripts/*.sh scripts/*.sh tuxblox/.local/bin/*
 
 # KDE + Noctalia settings: log out of Plasma first (e.g. run this from Hyprland or a TTY)

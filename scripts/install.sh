@@ -23,7 +23,7 @@ BACKUP="$HOME/.cache/dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
 # ---------------------------------------------------------------- what gets installed
 
 # Stow packages, each mirrors $HOME
-STOW_PACKAGES=(hypr kitty nvim zsh wallpapers noctalia-plugins tuxblox)
+STOW_PACKAGES=(hypr kitty nvim zsh helium wallpapers noctalia-plugins tuxblox)
 
 # Created before stowing, so stow links only what's below them and doesn't turn these
 # folders into symlinks (other programs keep their own files there)
