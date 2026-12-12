@@ -23,7 +23,7 @@ BACKUP="$HOME/.cache/dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
 # ---------------------------------------------------------------- what gets installed
 
 # Stow packages, each mirrors $HOME
-STOW_PACKAGES=(hypr kitty nvim wallpapers noctalia-plugins tuxblox)
+STOW_PACKAGES=(hypr kitty nvim zsh wallpapers noctalia-plugins tuxblox)
 
 # Created before stowing, so stow links only what's below them and doesn't turn these
 # folders into symlinks (other programs keep their own files there)
@@ -37,7 +37,7 @@ PARENT_DIRS=(
 
 PACMAN_PACKAGES=(
     # core
-    hyprland noctalia kitty neovim git stow base-devel
+    hyprland noctalia kitty neovim zsh zsh-theme-powerlevel10k fastfetch git stow base-devel
     xdg-desktop-portal-hyprland hyprpolkitagent plasma-integration
     # used by the scripts
     jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo

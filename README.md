@@ -26,6 +26,7 @@ dotfiles/
 │       └── scripts/              helper scripts (see below)
 ├── kitty/              stow package -> ~/.config/kitty
 ├── nvim/               stow package -> ~/.config/nvim
+├── zsh/                stow package -> ~/.zshrc
 ├── tuxblox/            stow package -> ~/.local/bin/tuxblox-mapwindows
 ├── wallpapers/         stow package -> ~/Pictures/Wallpapers
 ├── noctalia-plugins/   stow package -> ~/.local/share/noctalia/plugins/minimized-windows
@@ -34,6 +35,7 @@ dotfiles/
 ├── noctalia/           copy of Noctalia's settings     (desktop-sync.sh)
 ├── scripts/
 │   ├── install.sh      installs everything (packages, links, plugins, settings, system)
+│   ├── keybinds.sh     lists every Hyprland shortcut and what it runs (alias: shortcuts)
 │   └── desktop-sync.sh export/import for KDE + Noctalia
 └── LICENSE
 ```
@@ -151,7 +153,7 @@ Running it again is safe.
 # Create the parent folders first, so stow links only these folders and not their parents
 mkdir -p ~/.config/nvim ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin
 
-stow hypr kitty nvim wallpapers noctalia-plugins tuxblox
+stow hypr kitty nvim zsh wallpapers noctalia-plugins tuxblox
 chmod +x hypr/.config/hypr/scripts/*.sh scripts/*.sh tuxblox/.local/bin/*
 
 # KDE + Noctalia settings: log out of Plasma first (e.g. run this from Hyprland or a TTY)
@@ -191,6 +193,10 @@ monitor arrangement (machine-specific), KWallet.
 ## Keybinds
 
 `SUPER` is the Windows key.
+
+The full, current list with the command behind each bind: `shortcuts` (an alias in `.zshrc`
+for `scripts/keybinds.sh`, which reads them from the running Hyprland). `shortcuts <text>`
+filters, e.g. `shortcuts minim`.
 
 **Noctalia**
 

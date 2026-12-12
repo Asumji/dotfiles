@@ -1,0 +1,26 @@
+typeset -U path
+path=(~/.local/bin ~/.spicetify $path)
+# Created by newuser for 5.9.2
+source /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme
+
+fastfetch
+
+alias nv="nvim"
+alias ll="ls -la"
+alias py="python3"
+alias python="python3"
+alias shortcuts="$HOME/dotfiles/scripts/keybinds.sh"   # all Hyprland keybinds (shortcuts <text> filters)
+mount_windows() {
+	sudo umount -l /mnt/windows
+	sudo mount -a
+	ls /mnt/windows
+}
+alias mntWin="mount_windows"
+start_tailscale() {
+    sudo systemctl start tailscaled
+    sudo tailscale up
+}
+alias sTailscale="start_tailscale"
+
+# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
+[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
