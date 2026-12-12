@@ -52,7 +52,13 @@ hl.monitor({
     scale    = "auto",
 })
 
--- Starting workspace of each monitor: 1 on the MSI (main), 2 on the DELL, 3 on the HP
-hl.workspace_rule({ workspace = "1", monitor = "HDMI-A-2", default = true })
-hl.workspace_rule({ workspace = "2", monitor = "DP-1",     default = true })
-hl.workspace_rule({ workspace = "3", monitor = "DP-2",     default = true })
+-- Virtual desktops (scripts/desktop.sh): desktop N is workspace N on the MSI, 10+N on the
+-- DELL and 20+N on the HP, so every monitor has its own workspace 1-10.
+-- Desktop 1 is where every monitor starts. If you change these offsets, change MONITORS in
+-- scripts/desktop.sh too.
+local desktop_monitors = { ["HDMI-A-2"] = 0, ["DP-1"] = 10, ["DP-2"] = 20 }
+for name, offset in pairs(desktop_monitors) do
+    for n = 1, 10 do
+        hl.workspace_rule({ workspace = tostring(offset + n), monitor = name, default = (n == 1) })
+    end
+end

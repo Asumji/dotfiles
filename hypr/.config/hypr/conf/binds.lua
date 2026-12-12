@@ -91,25 +91,34 @@ hl.bind(mainMod .. " + SHIFT + right", hl.dsp.exec_cmd("~/.config/hypr/scripts/m
 hl.bind(mainMod .. " + SHIFT + up",    hl.dsp.exec_cmd("~/.config/hypr/scripts/move-window.sh u"))
 hl.bind(mainMod .. " + SHIFT + down",  hl.dsp.exec_cmd("~/.config/hypr/scripts/move-window.sh d"))
 
--- Resize the active window with mainMod + CTRL + arrow keys (hold to keep resizing)
-hl.bind(mainMod .. " + CTRL + left",  hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true })
-hl.bind(mainMod .. " + CTRL + right", hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeating = true })
-hl.bind(mainMod .. " + CTRL + up",    hl.dsp.window.resize({ x = 0,   y = -40, relative = true }), { repeating = true })
-hl.bind(mainMod .. " + CTRL + down",  hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true })
+-- Resize the active window with mainMod + ALT + arrow keys (hold to keep resizing)
+hl.bind(mainMod .. " + ALT + left",  hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true })  -- Resize: narrower
+hl.bind(mainMod .. " + ALT + right", hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeating = true })  -- Resize: wider
+hl.bind(mainMod .. " + ALT + up",    hl.dsp.window.resize({ x = 0,   y = -40, relative = true }), { repeating = true })  -- Resize: shorter
+hl.bind(mainMod .. " + ALT + down",  hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true })  -- Resize: taller
 
----- Workspaces ----
--- mainMod + [0-9] switches workspace, mainMod + SHIFT + [0-9] moves the active window there.
+---- Virtual desktops ----
+-- A desktop is one workspace per monitor that always switches together (scripts/desktop.sh,
+-- workspaces pinned in monitor.lua): desktop N = workspace N on the MSI, 10+N on the DELL,
+-- 20+N on the HP. Empty desktops disappear by themselves when you leave them.
+local desktop = "~/.config/hypr/scripts/desktop.sh "
+hl.bind(mainMod .. " + plus",         hl.dsp.exec_cmd(desktop .. "new"))   -- New desktop (on all monitors)
+hl.bind(mainMod .. " + CTRL + left",  hl.dsp.exec_cmd(desktop .. "prev"))  -- Previous desktop
+hl.bind(mainMod .. " + CTRL + right", hl.dsp.exec_cmd(desktop .. "next"))  -- Next desktop
+
+-- mainMod + [1-0] switches to desktop 1-10, mainMod + SHIFT + [1-0] moves the active window
+-- to that desktop (it stays on its monitor).
 -- Bongo Cat is pinned to every workspace, so for it mainMod + SHIFT + [N] instead moves it
 -- to screen N (counted from left to right) and resizes it to fill that screen.
 for i = 1, 10 do
-    local k = tostring(i % 10) -- workspace 10 is on key 0
-    hl.bind(mainMod .. " + " .. k, hl.dsp.focus({ workspace = i }))
+    local k = tostring(i % 10) -- desktop 10 is on key 0
+    hl.bind(mainMod .. " + " .. k, hl.dsp.exec_cmd(desktop .. "go " .. i))
     hl.bind(mainMod .. " + SHIFT + " .. k, function()
         local w = hl.get_active_window()
         if w and w.class == "BongoCat.x86_64" then
             hl.exec_cmd("~/.config/hypr/scripts/bongocat-fit.sh " .. i)
         else
-            hl.dispatch(hl.dsp.window.move({ workspace = i }))
+            hl.exec_cmd(desktop .. "move " .. i)
         end
     end)
 end
@@ -130,6 +139,6 @@ hl.bind(mainMod .. " + MOD5 + period", function()
     hl.dispatch(hl.dsp.window.set_prop({ prop = "no_focus", value = bongo_nofocus and "1" or "0", window = bongocat }))
 end)
 
--- Scroll through existing workspaces with mainMod + scroll
-hl.bind(mainMod .. "+mouse_down", hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(mainMod .. "+mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
+-- Scroll through existing desktops with mainMod + scroll
+hl.bind(mainMod .. "+mouse_down", hl.dsp.exec_cmd(desktop .. "next"))  -- Next desktop
+hl.bind(mainMod .. "+mouse_up",   hl.dsp.exec_cmd(desktop .. "prev"))  -- Previous desktop

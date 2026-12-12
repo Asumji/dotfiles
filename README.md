@@ -45,7 +45,7 @@ dotfiles/
 
 | File | Contents |
 |---|---|
-| `monitor.lua` | Monitor layout DELL (DP-1) / MSI (HDMI-A-2, main) / HP (DP-2), starting workspaces |
+| `monitor.lua` | Monitor layout DELL (DP-1) / MSI (HDMI-A-2, main) / HP (DP-2), workspaces of the virtual desktops |
 | `autostart.lua` | Everything started at login (see [Autostart](#autostart)) |
 | `binds.lua` | Keybinds (see [Keybinds](#keybinds)) |
 | `windowrules.lua` | Noctalia settings window, blur layers, Bongo Cat overlay |
@@ -59,6 +59,7 @@ dotfiles/
 | `move-window.sh` | SUPER + SHIFT + arrows: move a window, across monitors at the edges; un-fullscreens the target monitor |
 | `minimize-window.sh` | SUPER + M: silent snapshot for the hover preview, then minimize |
 | `restore-window.sh` | Restores a minimized window to the screen it was minimized on and focuses it |
+| `desktop.sh` | Virtual desktops: switches all monitors together (new / next / prev / go N / move N) |
 | `minimized-windows.sh` | Background helper: mutes minimized windows, deletes their snapshots on restore/close/logout, cleans leftovers at login |
 | `bongocat-fit.sh` | Stretches the Bongo Cat window over a monitor (by name or left-to-right number) |
 | `xwayland-primary.sh` | Makes a monitor the XWayland primary (X11 games open there; fixes Bongo Cat's monitor list) |
@@ -196,6 +197,10 @@ monitor arrangement (machine-specific), KWallet.
 
 `SUPER` is the Windows key.
 
+**Virtual desktops** switch all three monitors at once: desktop N is workspace N on the MSI,
+10+N on the DELL and 20+N on the HP. They aren't saved; every login starts on desktop 1, and
+empty desktops disappear when you leave them.
+
 The full, current list with the command behind each bind: `shortcuts` (an alias in `.zshrc`
 for `scripts/keybinds.sh`, which reads them from the running Hyprland). `shortcuts <text>`
 filters, e.g. `shortcuts minim`.
@@ -231,7 +236,7 @@ filters, e.g. `shortcuts minim`.
 | SUPER + P | Pseudo-tile |
 | SUPER + arrows | Move focus |
 | SUPER + SHIFT + arrows | Move window; continues onto the next monitor at the edge, no wrap-around |
-| SUPER + CTRL + arrows | Resize window (hold to repeat) |
+| SUPER + ALT + arrows | Resize window (hold to repeat) |
 | SUPER + left / right mouse drag | Move / resize window |
 
 **Minimize**
@@ -246,13 +251,15 @@ Minimized windows are muted. The Minimized Windows bar widget shows one icon per
 hover for a snapshot, left click to restore, right click to close, SHIFT + left click to
 unmute / mute again (a small speaker next to the icon shows the state).
 
-**Workspaces**
+**Virtual desktops**
 
 | Keys | Action |
 |---|---|
-| SUPER + 1 … 0 | Switch to workspace 1 … 10 |
-| SUPER + SHIFT + 1 … 0 | Move window to workspace 1 … 10 (Bongo Cat: move it to screen N instead) |
-| SUPER + mouse wheel | Next / previous workspace |
+| SUPER + PLUS | New virtual desktop (a new workspace on every monitor) |
+| SUPER + CTRL + ← / → | Previous / next virtual desktop |
+| SUPER + 1 … 0 | Switch to desktop 1 … 10 |
+| SUPER + SHIFT + 1 … 0 | Move window to desktop 1 … 10, same monitor (Bongo Cat: move it to screen N instead) |
+| SUPER + mouse wheel | Next / previous desktop |
 
 ## Autostart
 
