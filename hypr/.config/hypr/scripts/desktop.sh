@@ -9,7 +9,8 @@
 # monitor.lua pins these workspaces to their monitors. Empty desktops disappear by themselves
 # once you leave them (Hyprland removes empty workspaces).
 #
-#   desktop.sh go N     switch every monitor to desktop N (focus stays on your monitor)
+#   desktop.sh go N     switch every monitor to desktop N (the cursor stays where it is,
+#                       the window under it gets the focus)
 #   desktop.sh next     next existing desktop, after the last one back to the first
 #   desktop.sh prev     previous existing desktop, before the first one to the last
 #   desktop.sh new      create the first free desktop and switch to it
@@ -58,22 +59,23 @@ bongo_monitor() {
     hyprctl clients -j | jq -r '.[] | select(.class == "BongoCat.x86_64") | .monitor' | head -1
 }
 
-go() {   # go N: one hyprctl call, the focused monitor last so focus stays on it
+go() {   # go N: switch every monitor in one hyprctl call, then put the cursor back
     n=$1
     { [ "$n" -ge 1 ] && [ "$n" -le "$MAX" ]; } 2>/dev/null || return 1
-    lua="" last=""
+    lua=""
     for pair in $MONITORS; do
         name=${pair%%:*} off=${pair#*:}
         printf '%s' "$monitors_json" | jq -e --arg m "$name" 'any(.[]; .name == $m)' >/dev/null || continue
         # Focus the monitor first: a workspace that doesn't exist yet is created on the focused
         # monitor, so this puts it on the right screen even if a workspace rule is missing
-        step="hl.dispatch(hl.dsp.focus({ monitor = \"$name\" })); hl.dispatch(hl.dsp.focus({ workspace = \"$((off + n))\" })); "
-        if [ "$name" = "$focused" ]; then last=$step; else lua="$lua$step"; fi
+        lua="${lua}hl.dispatch(hl.dsp.focus({ monitor = \"$name\" })); hl.dispatch(hl.dsp.focus({ workspace = \"$((off + n))\" })); "
     done
-    # Focused monitor isn't one of ours (e.g. a 4th screen): give the focus back to it
-    [ -z "$last" ] && [ -n "$focused" ] && last="hl.dispatch(hl.dsp.focus({ monitor = \"$focused\" }))"
+    # Switching workspaces warps the cursor to each monitor in turn. Put it back where it was;
+    # moving the cursor there also gives the focus to whatever window is under it.
+    pos=$(hyprctl cursorpos -j | jq -r '"x = \(.x), y = \(.y)"')
+    [ -n "$pos" ] && lua="${lua}hl.dispatch(hl.dsp.cursor.move({ $pos }))"
     bongo_before=$(bongo_monitor)
-    hyprctl eval "$lua$last" >/dev/null
+    hyprctl eval "$lua" >/dev/null
     # Bongo Cat is pinned (it follows every workspace change of its monitor). With no_focus on,
     # Hyprland sometimes hands it to another monitor while the monitors switch one after the
     # other. If that happened, put it back on its screen at full size.
