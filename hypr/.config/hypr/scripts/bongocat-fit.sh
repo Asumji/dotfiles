@@ -13,7 +13,12 @@ case "$1" in
 esac
 [ -n "$mon" ] || exit 1
 
-eval "$(printf '%s' "$mon" | jq -r '"x=\(.x) y=\(.y) w=\((.width / .scale) | floor) h=\((.height / .scale) | floor)"')"
+eval "$(printf '%s' "$mon" | jq -r '"name=\(.name) x=\(.x) y=\(.y) w=\((.width / .scale) | floor) h=\((.height / .scale) | floor)"')"
+
+# Hand the window to that monitor first. Only moving it by coordinates would leave it
+# belonging to the monitor it opened on (the MSI) while it's drawn over another one; being
+# pinned, it then follows that monitor's workspace switches and can jump back over there.
+hyprctl eval "hl.dispatch(hl.dsp.window.move({ monitor = \"$name\", follow = false, window = \"$sel\" }))" >/dev/null
 
 # Resize first (Hyprland resizes around the window's centre), then move into place
 hyprctl eval "hl.dispatch(hl.dsp.window.resize({ x = $w, y = $h, window = \"$sel\" }))" >/dev/null

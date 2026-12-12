@@ -53,6 +53,11 @@ existing() {
         '.[] | .id | select(. >= 1 and . <= ($max * 3)) | ((. - 1) % $max) + 1' | sort -nu
 }
 
+# Monitor (id) Bongo Cat is on, empty if it isn't running
+bongo_monitor() {
+    hyprctl clients -j | jq -r '.[] | select(.class == "BongoCat.x86_64") | .monitor' | head -1
+}
+
 go() {   # go N: one hyprctl call, the focused monitor last so focus stays on it
     n=$1
     { [ "$n" -ge 1 ] && [ "$n" -le "$MAX" ]; } 2>/dev/null || return 1
@@ -67,7 +72,15 @@ go() {   # go N: one hyprctl call, the focused monitor last so focus stays on it
     done
     # Focused monitor isn't one of ours (e.g. a 4th screen): give the focus back to it
     [ -z "$last" ] && [ -n "$focused" ] && last="hl.dispatch(hl.dsp.focus({ monitor = \"$focused\" }))"
+    bongo_before=$(bongo_monitor)
     hyprctl eval "$lua$last" >/dev/null
+    # Bongo Cat is pinned (it follows every workspace change of its monitor). With no_focus on,
+    # Hyprland sometimes hands it to another monitor while the monitors switch one after the
+    # other. If that happened, put it back on its screen at full size.
+    if [ -n "$bongo_before" ] && [ "$(bongo_monitor)" != "$bongo_before" ]; then
+        name=$(printf '%s' "$monitors_json" | jq -r --argjson id "$bongo_before" '.[] | select(.id == $id) | .name')
+        [ -n "$name" ] && "$(dirname "$0")/bongocat-fit.sh" "$name"
+    fi
 }
 
 case "$1" in
