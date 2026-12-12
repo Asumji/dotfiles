@@ -54,11 +54,18 @@ hl.monitor({
 
 -- Virtual desktops (scripts/desktop.sh): desktop N is workspace N on the MSI, 10+N on the
 -- DELL and 20+N on the HP, so every monitor has its own workspace 1-10.
+-- Each workspace is named after its desktop (default_name), so the bar shows "2" for desktop 2
+-- on every monitor, even though the workspace IDs are 2, 12 and 22.
 -- Desktop 1 is where every monitor starts. If you change these offsets, change MONITORS in
 -- scripts/desktop.sh too.
 local desktop_monitors = { ["HDMI-A-2"] = 0, ["DP-1"] = 10, ["DP-2"] = 20 }
 for name, offset in pairs(desktop_monitors) do
     for n = 1, 10 do
-        hl.workspace_rule({ workspace = tostring(offset + n), monitor = name, default = (n == 1) })
+        hl.workspace_rule({
+            workspace    = tostring(offset + n),
+            monitor      = name,
+            default      = (n == 1),
+            default_name = tostring(n),
+        })
     end
 end

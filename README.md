@@ -202,8 +202,8 @@ monitor arrangement (machine-specific), KWallet.
 empty desktops disappear when you leave them. `desktops` (zsh alias for `desktop.sh list`)
 shows which desktops exist and what's open on them, and
 `~/.config/hypr/scripts/desktop.sh reset` closes all extra desktops by moving every window back
-to desktop 1 on its own monitor (no keybind); the bar's workspace widget shows plain
-pills without numbers, since the numbers differ per monitor.
+to desktop 1 on its own monitor (no keybind); every workspace is named after its desktop,
+so the bar shows "2" for desktop 2 on all three monitors.
 
 The full, current list with the command behind each bind: `shortcuts` (an alias in `.zshrc`
 for `scripts/keybinds.sh`, which reads them from the running Hyprland). `shortcuts <text>`
