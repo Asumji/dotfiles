@@ -1,0 +1,10 @@
+[Unit]
+Description=Add -silent to Steam's game shortcuts (games start Steam in the tray)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/hypr/scripts/steam-silent-shortcuts.sh
+
+[Install]
+# Started with every desktop session (Plasma, or Hyprland via hyprland-session.target)
+WantedBy=graphical-session.target

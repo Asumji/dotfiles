@@ -29,6 +29,7 @@ dotfiles/
 ├── nvim/               stow package -> ~/.config/nvim
 ├── zsh/                stow package -> ~/.zshrc, ~/.p10k.zsh
 ├── helium/             stow package -> ~/.config/helium-browser-flags.conf (KWallet as keyring)
+├── systemd/            stow package -> ~/.config/systemd/user: services for both sessions (see Autostart)
 ├── tuxblox/            stow package -> ~/.local/bin/tuxblox-mapwindows
 ├── wallpapers/         stow package -> ~/Pictures/Wallpapers
 ├── noctalia-plugins/   stow package -> ~/.local/share/noctalia/plugins/minimized-windows
@@ -107,7 +108,7 @@ yay -S helium-browser-bin openlinkhub   # AUR: Helium browser (default browser),
 - `kwallet-pam`: unlocks KWallet in Hyprland, so apps (e.g. Claude) find a keyring.
   Helium is told to always use it (`helium/`), otherwise it would pick a different keyring
   in Hyprland than in Plasma and log you out of every site
-- `easyeffects`: started in the background
+- `easyeffects`: started in the background (systemd user service, both sessions)
 - `steam`: native Steam; Bongo Cat is a Steam game (app id 3419430)
 - `openlinkhub`: Corsair devices (RGB, headset) without iCUE; runs as the `openlinkhub` system service
 
@@ -170,9 +171,10 @@ Running it again is safe.
 
 ```bash
 # Create the parent folders first, so stow links only these folders and not their parents
-mkdir -p ~/.config/nvim ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin
+mkdir -p ~/.config/nvim ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin ~/.config/systemd/user
 
-stow hypr kitty nvim zsh helium wallpapers noctalia-plugins tuxblox
+stow hypr kitty nvim zsh helium systemd wallpapers noctalia-plugins tuxblox
+systemctl --user enable easyeffects.service hs80-micmute.service steam-silent-shortcuts.service
 chmod +x hypr/.config/hypr/scripts/*.sh hypr/.config/hypr/scripts/*.py scripts/*.sh tuxblox/.local/bin/*
 
 # KDE + Noctalia settings: log out of Plasma first (e.g. run this from Hyprland or a TTY)
@@ -287,17 +289,31 @@ unmute / mute again (a small speaker next to the icon shows the state).
 
 ## Autostart
 
-Started by `conf/autostart.lua` when Hyprland starts:
+**Both sessions (Hyprland and Plasma)**: systemd user services from `systemd/`, enabled by the
+install script. Plasma starts them through `graphical-session.target`; plain Hyprland gets the
+same through `hyprland-session.target`, which `conf/autostart.lua` starts.
+
+| Service | What |
+|---|---|
+| `easyeffects.service` | EasyEffects in the background (`--hide-window`) |
+| `hs80-micmute.service` | Corsair HS80 MAX flip-to-mute (`hs80-micmute.py`) |
+| `steam-silent-shortcuts.service` | Adds `-silent` to Steam's game shortcuts |
+
+Check them with `systemctl --user status <name>`, logs with `journalctl --user -u <name>`.
+The unit files are stow symlinks, which systemd treats as "linked" units: `systemctl --user
+disable` (and `reenable`) deletes the symlink itself. Use `enable` / `stop` only; if one is
+gone, `stow --restow systemd` brings it back.
+
+**Hyprland only**: `conf/autostart.lua`:
 
 1. Focus the main monitor (MSI), so the following apps open there
 2. `pam_kwallet_init`: unlock KWallet with the login password
 3. Noctalia
-4. `steam-silent-shortcuts.sh`
+4. Start `hyprland-session.target` (the user services above)
 5. `xwayland-primary.sh HDMI-A-2`, then Steam silently with Bongo Cat
 6. kitty
 7. `hyprpolkitagent`
-8. EasyEffects in the background (`--hide-window`)
-9. `minimized-windows.sh`
+8. `minimized-windows.sh`
 
 ## Notes
 
@@ -308,10 +324,10 @@ Started by `conf/autostart.lua` when Hyprland starts:
 - **Secure Boot** is set up with `sbctl` (own keys + Microsoft's). The keys are never part of
   this repo; the install script prints the steps. Keep a backup of `/var/lib/sbctl` elsewhere.
 - **Headset mute**: the Corsair HS80 MAX only reports its flip-to-mute boom in its own HID
-  data (iCUE turns that into a mute on Windows). `hypr/.../scripts/hs80-micmute.py` (Hyprland
-  autostart) reads it and mutes / unmutes the mic in PipeWire, including EasyEffects' processed
-  mic. Needs `system/etc/udev/rules.d/70-corsair-hs80.rules` (read access to the receiver),
-  applied by `install.sh --system`. `hs80-micmute.py --debug` prints the raw reports.
+  data (iCUE turns that into a mute on Windows). `hypr/.../scripts/hs80-micmute.py` (user
+  service `hs80-micmute.service`, both sessions) reads it and mutes / unmutes the mic in
+  PipeWire, including EasyEffects' processed mic. Needs
+  `system/etc/udev/rules.d/70-corsair-hs80.rules` (read access to the receiver), applied by `install.sh --system`. `hs80-micmute.py --debug` prints the raw reports.
 - **Keyboard**: the ROCCAT Vulcan AIMO's extra `-1` interface is disabled in `conf/input.lua`,
   it could get a stuck Caps Lock of its own.
 

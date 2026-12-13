@@ -1,0 +1,14 @@
+[Unit]
+Description=EasyEffects audio effects in the background (mic filter, noise reduction, output)
+# Needs a desktop session: started with graphical-session.target (Plasma, or Hyprland through
+# hyprland-session.target) and stopped with it
+PartOf=graphical-session.target
+After=graphical-session.target pipewire-pulse.service
+
+[Service]
+ExecStart=/usr/bin/easyeffects --hide-window
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

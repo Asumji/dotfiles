@@ -1,0 +1,16 @@
+[Unit]
+Description=Corsair HS80 MAX: flip-to-mute boom mutes the microphone in PipeWire
+# Runs in Hyprland and Plasma. Needs read access to the receiver:
+# system/etc/udev/rules.d/70-corsair-hs80.rules
+After=graphical-session.target pipewire-pulse.service
+Wants=pipewire-pulse.service
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=%h/.config/hypr/scripts/hs80-micmute.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+# Started with every desktop session (Plasma, or Hyprland via hyprland-session.target)
+WantedBy=graphical-session.target

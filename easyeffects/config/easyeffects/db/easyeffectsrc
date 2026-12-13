@@ -1,5 +1,5 @@
 [StreamInputs]
-inputDevice=alsa_input.usb-PC-LM1E_PC-LM1E_PC-LM1E-02.mono-fallback
+inputDevice=alsa_input.usb-Corsair_CORSAIR_HS80_MAX_WIRELESS_Gaming_Receiver_3C68B92548E37DF9-00.mono-fallback
 listenToMic=true
 plugins=rnnoise#0
 visiblePage=pluginsPage
@@ -13,7 +13,7 @@ visiblePlugin=bass_enhancer#0
 
 [Window]
 autostartOnLogin=true
-height=992
+height=1016
 showTrayIcon=false
 visiblePage=inputPage
-width=617
+width=1272

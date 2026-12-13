@@ -23,7 +23,10 @@ BACKUP="$HOME/.cache/dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
 # ---------------------------------------------------------------- what gets installed
 
 # Stow packages, each mirrors $HOME
-STOW_PACKAGES=(hypr kitty nvim zsh helium wallpapers noctalia-plugins tuxblox)
+STOW_PACKAGES=(hypr kitty nvim zsh helium systemd wallpapers noctalia-plugins tuxblox)
+
+# systemd user services from the systemd/ package (run in Hyprland and Plasma)
+USER_SERVICES=(easyeffects.service hs80-micmute.service steam-silent-shortcuts.service)
 
 # Created before stowing, so stow links only what's below them and doesn't turn these
 # folders into symlinks (other programs keep their own files there)
@@ -33,6 +36,7 @@ PARENT_DIRS=(
     "$HOME/Pictures"
     "$HOME/.local/share/noctalia/plugins"
     "$HOME/.local/bin"
+    "$HOME/.config/systemd/user"
 )
 
 PACMAN_PACKAGES=(
@@ -219,6 +223,9 @@ info "Making the scripts executable"
 run chmod +x "$DOTFILES"/hypr/.config/hypr/scripts/*.sh "$DOTFILES"/hypr/.config/hypr/scripts/*.py "$DOTFILES"/scripts/*.sh \
     "$DOTFILES"/tuxblox/.local/bin/*
 (( moved > 0 )) && warn "$moved existing file(s) moved to $BACKUP/home"
+info "Enabling the user services: ${USER_SERVICES[*]}"
+run systemctl --user daemon-reload
+run systemctl --user enable "${USER_SERVICES[@]}"
 ok "Dotfiles linked"
 
 # ================================================================ 3. Noctalia plugins

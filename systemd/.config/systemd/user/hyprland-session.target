@@ -1,0 +1,8 @@
+[Unit]
+Description=Hyprland session (started by conf/autostart.lua)
+Documentation=man:systemd.special(7)
+# Plain Hyprland (not the uwsm entry) doesn't start graphical-session.target like Plasma does;
+# this target does it, so user services that need a desktop run in both sessions.
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target
