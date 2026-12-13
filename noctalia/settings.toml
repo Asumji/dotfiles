@@ -141,6 +141,7 @@ type = "asumji/minimized-windows:minimized-windows"
 show_label = false
 
 [widget.workspaces]
-display = "name"
+show_labels = true
+label_source = "name"
 hide_when_empty = true
 labels_only_when_occupied = true
