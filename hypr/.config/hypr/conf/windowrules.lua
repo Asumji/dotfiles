@@ -28,7 +28,7 @@ hl.window_rule({
     match = { class = "^BongoCat\\.x86_64$" },
     float       = true,
     pin         = true,  -- visible on all workspaces
-    center      = true,
+    monitor     = "DP-2", -- belongs to the HP from the start (it opens on the MSI, the X11 primary)
     border_size = 0,
     no_shadow   = true,
     no_blur     = true,
@@ -37,10 +37,12 @@ hl.window_rule({
     opacity = "1.0 override 1.0 override"
 })
 
--- When Bongo Cat opens, put it on screen 3 (counted from left to right) and fill that screen
--- (move it to screen N later with SUPER + SHIFT + N while it's focused, see binds.lua)
+-- When Bongo Cat opens, fill screen 3 (counted from left to right) with it
+-- (move it to screen N later with SUPER + SHIFT + N while it's focused, see binds.lua).
+-- Waits a moment first: Unity still sets its own size/position right after opening and
+-- would otherwise undo the fit (and leave the window belonging to the MSI)
 hl.on("window.open", function(w)
     if w and w.class == "BongoCat.x86_64" then
-        hl.exec_cmd("~/.config/hypr/scripts/bongocat-fit.sh 3")
+        hl.exec_cmd("sleep 2; ~/.config/hypr/scripts/bongocat-fit.sh 3")
     end
 end)
