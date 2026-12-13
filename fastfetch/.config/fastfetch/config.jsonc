@@ -5,7 +5,7 @@
         "height": 15,
         "width": 30,
         // top = (lines of output - 19 logo lines) / 2, to center the Arch logo;
-        // 3 fits this PC (25 lines, 3 drives). Each extra/missing drive is one line more/less
+        // 3 fits this PC (26 lines incl. user@host, 3 drives: 3.5, rounded down). Each extra/missing drive is one line more/less
         "padding": {
             "top": 3,
             "left": 3
@@ -13,6 +13,16 @@
     },
     "modules": [
         "break",
+        // user@hostname (read at runtime, nothing personal is stored in this file)
+        {
+            "type": "title",
+            "color": {
+                // cyan = the colour fastfetch's builtin Arch logo uses
+                "user": "cyan",
+                "at": "white",
+                "host": "cyan"
+            }
+        },
         {
             "type": "custom",
             "format": "\u001b[90m┌────────────────────────Hardware─────────────────────────┐"

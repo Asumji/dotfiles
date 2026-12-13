@@ -4,6 +4,8 @@ My Arch Linux desktop: **Hyprland** with the **Noctalia** shell for focused work
 for everyday use and gaming, both themed in **Crimson Orbit**. Dual boot with Windows on a
 separate SSD, NVIDIA RTX 3060, three monitors.
 
+![Preview: Hyprland with the glass Noctalia bar, desktop widgets and fastfetch in kitty](assets/preview.webp)
+
 ## Overview
 
 | Area | What's set up |
@@ -35,6 +37,7 @@ dotfiles/
 ├── tuxblox/            stow package -> ~/.local/bin/tuxblox-mapwindows
 ├── wallpapers/         stow package -> ~/Pictures/Wallpapers
 ├── noctalia-plugins/   stow package -> ~/.local/share/noctalia/plugins/minimized-windows
+├── assets/            README images (preview.webp)
 ├── system/             files for /etc, applied by install.sh --system (see system/README.md)
 ├── kde/                copies of KDE config files     (desktop-sync.sh)
 ├── noctalia/           copy of Noctalia's settings     (desktop-sync.sh)
