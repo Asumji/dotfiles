@@ -1,9 +1,22 @@
 config_version = 20
 
 [bar.default]
-center = [ "clock", "recorder" ]
+capsule_thickness = 0.7699999865144491
 end = [ "tray", "clipboard", "network", "bluetooth", "volume", "control-center", "session" ]
-start = [ "launcher", "wallpaper", "workspaces", "minimized_windows_2" ]
+start = [ "recorder", "workspaces", "minimized_windows_2", "audio_visualizer" ]
+
+[calendar]
+enabled = true
+
+    [calendar.account.personal_google]
+    name = "Phone Calendar"
+    type = "google"
+
+[control_center.calendar]
+show_week_numbers = true
+
+[location]
+address = "Regensburg, Germany"
 
 [lockscreen_widgets]
 enabled = false
@@ -131,6 +144,9 @@ directory = "/home/timo/Pictures/Wallpapers"
     [wallpaper.monitors.HDMI-A-2]
     path = "/home/timo/Pictures/Wallpapers/207.jpg"
 
+[widget.clock]
+format = "{:%d/%m} {:%H:%M}"
+
 [widget.minimized_windows_2]
 type = "asumji/minimized-windows:minimized-windows"
 
@@ -141,7 +157,7 @@ show_label = false
 type = "noctalia/screen_recorder:recorder"
 
 [widget.workspaces]
-show_labels = true
-label_source = "name"
 hide_when_empty = true
+label_source = "name"
 labels_only_when_occupied = true
+show_labels = true
