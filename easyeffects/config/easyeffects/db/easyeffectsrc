@@ -12,7 +12,7 @@ visiblePlugin=bass_enhancer#0
 
 [Window]
 autostartOnLogin=true
-height=1016
+height=499
 showTrayIcon=false
 visiblePage=inputPage
-width=1272
+width=937

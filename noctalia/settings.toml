@@ -207,6 +207,8 @@ widget_order = [ "lockscreen-login-box@DP-1", "lockscreen-login-box@HDMI-A-2", "
 
 [plugin_settings."noctalia/screen_recorder"]
 audio_source = "both"
+post_save_script = "~/.config/hypr/scripts/recording-trim.sh"
+replay_enabled = true
 video_qp = 22
 
 [plugins]

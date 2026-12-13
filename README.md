@@ -63,6 +63,7 @@ dotfiles/
 | `minimize-window.sh` | SUPER + M: silent snapshot for the hover preview, then minimize |
 | `restore-window.sh` | Restores a minimized window to the screen it was minimized on and focuses it |
 | `desktop.sh` | Virtual desktops: switches all monitors together (new / next / prev / go N / move N); `list` shows all desktops and their windows (alias `desktops`); `reset` moves every window back to desktop 1 |
+| `recording-trim.sh` | Post-save script of Noctalia's screen recorder: cuts the first 1.5 s (gpu-screen-recorder's audio stutters while starting), re-encoded on the GPU; replays untouched, log in `~/.cache/recording-trim.log` |
 | `hs80-micmute.py` | Background helper: flipping the Corsair HS80 MAX mic up/down mutes/unmutes it in PipeWire (see Notes) |
 | `minimized-windows.sh` | Background helper: mutes minimized windows, deletes their snapshots on restore/close/logout, cleans leftovers at login |
 | `bongocat-fit.sh` | Stretches the Bongo Cat window over a monitor (by name or left-to-right number) |
@@ -135,7 +136,7 @@ yay -S ttf-meslo-nerd-font-powerlevel10k   # AUR: "MesloLGS NF", used by kitty
 
 | Plugin | Source | Extra packages |
 |---|---|---|
-| `noctalia/screen_recorder` | official (built in) | `gpu-screen-recorder` (AUR), `slurp`; to record your voice too set the plugin's Audio source to "both" |
+| `noctalia/screen_recorder` | official (built in) | `gpu-screen-recorder` (AUR), `slurp`, `ffmpeg`; to record your voice too set the plugin's Audio source to "both"; Post-save Script: `~/.config/hypr/scripts/recording-trim.sh` (full path) |
 | Minimized Windows | this repo (`noctalia-plugins/`) | `socat`, `jq`, `grim` |
 
 Enable them under Noctalia Settings (SUPER + ,) → Plugins, then add their widgets to the bar.

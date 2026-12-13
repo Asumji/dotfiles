@@ -48,8 +48,8 @@ PACMAN_PACKAGES=(
     xdg-desktop-portal-hyprland hyprpolkitagent plasma-integration
     # used by the scripts
     jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo python
-    # Noctalia screen recorder plugin
-    slurp
+    # Noctalia screen recorder plugin (ffmpeg: recording-trim.sh)
+    slurp ffmpeg
     # apps referenced in the config
     dolphin steam easyeffects kwallet-pam libsecret
     # other apps
