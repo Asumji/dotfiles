@@ -149,7 +149,11 @@ cd ~/dotfiles
 ```
 
 Best run from a Hyprland session (Noctalia has to be running to install its plugins). The
-script says what it's doing at every step and asks before changing anything important:
+script works in stages: each one first lists exactly what it will do, then asks once
+**[Y/n]** (Enter = yes, any case; anything else asks again; `--yes` answers everything).
+Skipping a stage also skips the stages that need it, with a note which one (dotfiles → plugins
+→ settings; packages only if `stow` / Noctalia aren't installed yet). `--dry-run` walks through
+the same stages and questions but changes nothing, it only prints the commands. The stages:
 
 1. **Packages** (`--packages`): everything from [Dependencies](#dependencies); offers to build
    `yay` if no AUR helper is installed. With `--system` also the kernel, driver, boot and

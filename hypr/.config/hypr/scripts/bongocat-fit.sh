@@ -15,6 +15,9 @@ esac
 
 eval "$(printf '%s' "$mon" | jq -r '"name=\(.name) x=\(.x) y=\(.y) w=\((.width / .scale) | floor) h=\((.height / .scale) | floor)"')"
 
+# Remember the screen, so desktop.sh can put Bongo Cat back if Hyprland moves it away
+printf '%s\n' "$name" > "${XDG_RUNTIME_DIR:-/tmp}/bongocat-monitor"
+
 # Hand the window to that monitor first. Only moving it by coordinates would leave it
 # belonging to the monitor it opened on (the MSI) while it's drawn over another one; being
 # pinned, it then follows that monitor's workspace switches and can jump back over there.

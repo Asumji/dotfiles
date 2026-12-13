@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # Installs these dotfiles on a fresh (or existing) Arch Linux setup.
 #
-#   ./scripts/install.sh                      link the dotfiles, Noctalia plugins, KDE + Noctalia settings
+#   ./scripts/install.sh                      link the dotfiles, Noctalia plugins, KDE/Noctalia/EasyEffects settings
 #   ./scripts/install.sh --packages --system  everything: packages, dotfiles and system config
+#
+# Works in stages. Each stage lists exactly what it will do, then asks once [Y/n] (Enter = yes).
+# A stage that needs a skipped one is skipped too, with a note which stage it needs.
 #
 # Options:
 #   --packages    install the needed packages (pacman + yay/paru; offers to install yay)
 #   --system      also apply the system config from system/ (kernel cmdline, boot images,
 #                 zram, Timeshift, services, ...): shows a diff and asks before every file
-#   --no-import   don't copy the KDE + Noctalia settings into place
+#   --no-import   don't copy the KDE / Noctalia / EasyEffects settings into place
 #   --yes         don't ask, answer every question with yes
-#   --dry-run     only show what would happen, change nothing
+#   --dry-run     same stages and questions, but change nothing (only show the commands)
 #
 # Nothing gets deleted: files in the way of a link and replaced system files are backed up
 # to ~/.cache/dotfiles-backup-<date>/ first. Safe to run again.
@@ -78,7 +81,7 @@ for arg in "$@"; do
         --no-import)  do_import=false ;;
         --yes|-y)     assume_yes=true ;;
         --dry-run|-n) dry_run=true ;;
-        -h|--help)    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help)    sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unknown option: $arg (see --help)" >&2; exit 1 ;;
     esac
 done
@@ -125,19 +128,55 @@ run() {   # show a command, then run it (or only show it in dry-run mode)
     printf '    %s$ %s%s\n' "$D" "$*" "$R"
     $dry_run || "$@"
 }
-ask_no() {   # like ask, but the default answer is no
-    $assume_yes && return 0
-    $dry_run && { printf '  %s?%s %s %s(dry run: assuming yes)%s\n' "$C2" "$R" "$1" "$D" "$R"; return 0; }
+confirm() {   # confirm "question" -> 0 for yes. Enter = yes, y/yes/n/no in any case, asks again otherwise
+    $assume_yes && { printf '  %s?%s %s %s(--yes)%s\n' "$C2" "$R" "$1" "$D" "$R"; return 0; }
     local answer
-    read -rp "  ${C2}?${R} $1 ${D}[y/N]${R} " answer
-    [[ "$answer" == [yY]* ]]
+    while true; do
+        if ! read -rp "  ${C2}?${R} $1 ${D}[Y/n]${R} " answer; then
+            echo; warn "No input (stdin closed), taking that as no"; return 1
+        fi
+        case "${answer,,}" in
+            ''|y|yes) return 0 ;;
+            n|no)     return 1 ;;
+            *)        printf '    %sPlease answer y or n (Enter = yes)%s\n' "$Y" "$R" ;;
+        esac
+    done
 }
-ask() {   # ask "question" -> 0 for yes
-    $assume_yes && return 0
-    $dry_run && { printf '  %s?%s %s %s(dry run: assuming yes)%s\n' "$C2" "$R" "$1" "$D" "$R"; return 0; }
-    local answer
-    read -rp "  ${C2}?${R} $1 ${D}[Y/n]${R} " answer
-    [[ -z "$answer" || "$answer" == [yY]* ]]
+
+# ---------------------------------------------------------------- stages
+# Every stage: header, then (if a stage it needs was skipped) a skip notice, otherwise the
+# list of what it will do and one question. Its result is remembered for the stages after it.
+
+declare -A STAGE_NUM=() STAGE_TITLE=() STAGE_DONE=()
+plan() { printf '  %s•%s %s\n' "$C2" "$R" "$*"; }
+
+stage() {   # stage KEY "Title"
+    step "$2"
+    STAGE_NUM[$1]=$STEP STAGE_TITLE[$1]=$2
+}
+needs() {   # needs KEY... -> 1 (and marks this stage skipped) if one of them was skipped
+    local dep
+    for dep in "$@"; do
+        if [[ "${STAGE_DONE[$dep]:-}" == skipped ]]; then
+            warn "Skipped: this stage needs stage ${STAGE_NUM[$dep]} (${STAGE_TITLE[$dep]}), which was skipped"
+            STAGE_DONE[$current]=skipped
+            return 1
+        fi
+    done
+}
+apply_stage() {   # after the plan list: ask once; remembers the answer
+    $dry_run && printf '  %s(dry run: nothing is changed, whatever you answer)%s\n' "$D" "$R"
+    if confirm "Apply this stage?"; then
+        STAGE_DONE[$current]=applied
+        return 0
+    fi
+    STAGE_DONE[$current]=skipped
+    skip "Stage skipped"
+    return 1
+}
+skip_stage() {   # skip_stage "reason": skipped without asking (nothing to do / can't run here)
+    skip "$1"
+    STAGE_DONE[$current]=skipped
 }
 
 # ---------------------------------------------------------------- checks
@@ -153,85 +192,104 @@ $do_import && STEPS=$((STEPS + 1))
 $do_system && STEPS=$((STEPS + 1))
 
 banner
+printf '   %sEvery stage lists what it will do and asks first (Enter = yes).%s\n' "$D" "$R"
 
 if $do_packages || $do_system; then
-    info "Some steps need root, asking for your password once:"
+    info "Some stages need root, asking for your password once:"
     $dry_run || sudo -v
 fi
 
 # ================================================================ 1. packages
 if $do_packages; then
-    step "Installing packages"
+    current=packages
+    stage packages "Installing packages"
     pkgs=("${PACMAN_PACKAGES[@]}")
     $do_system && pkgs+=("${SYSTEM_PACKAGES[@]}")
-    info "${#pkgs[@]} packages from the official repos (already installed ones are skipped)"
-    run sudo pacman -S --needed "${pkgs[@]}"
-
     aur_helper=""
     for h in yay paru; do command -v "$h" >/dev/null && { aur_helper=$h; break; }; done
-    if [[ -z "$aur_helper" ]] && ask "No AUR helper found. Install yay (needed for Helium and the kitty font)?"; then
-        info "Building yay-bin from the AUR"
-        tmp=$(mktemp -d)
-        run git clone https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin"
-        $dry_run || (cd "$tmp/yay-bin" && makepkg -si --noconfirm)
-        rm -rf "$tmp"
-        command -v yay >/dev/null && aur_helper=yay
-    fi
-    if [[ -n "$aur_helper" ]] || $dry_run; then
-        info "AUR packages with ${aur_helper:-yay}: ${AUR_PACKAGES[*]}"
-        run "${aur_helper:-yay}" -S --needed "${AUR_PACKAGES[@]}"
-    else
-        warn "Skipped the AUR packages: ${AUR_PACKAGES[*]}"
-        todo "Install from the AUR: ${AUR_PACKAGES[*]}"
-    fi
-    ok "Packages done"
-fi
 
-if ! command -v stow >/dev/null; then
-    fail "GNU stow is missing: sudo pacman -S stow (or run with --packages)"
-    $dry_run || exit 1
+    plan "Install ${#pkgs[@]} packages from the official repos (already installed ones are skipped):"
+    printf '    %s%s%s\n' "$D" "${pkgs[*]}" "$R" | fold -s -w 92 | sed '2,$s/^/    /'
+    [[ -z "$aur_helper" ]] && plan "No AUR helper found: build yay from the AUR"
+    plan "Install from the AUR with ${aur_helper:-yay}: ${AUR_PACKAGES[*]}"
+
+    if apply_stage; then
+        run sudo pacman -S --needed "${pkgs[@]}"
+        if [[ -z "$aur_helper" ]]; then
+            info "Building yay-bin from the AUR"
+            tmp=$(mktemp -d)
+            run git clone https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin"
+            $dry_run || (cd "$tmp/yay-bin" && makepkg -si --noconfirm)
+            rm -rf "$tmp"
+            command -v yay >/dev/null && aur_helper=yay
+        fi
+        if [[ -n "$aur_helper" ]] || $dry_run; then
+            run "${aur_helper:-yay}" -S --needed "${AUR_PACKAGES[@]}"
+        else
+            warn "yay couldn't be built, skipped the AUR packages"
+            todo "Install from the AUR: ${AUR_PACKAGES[*]}"
+        fi
+        ok "Packages done"
+    fi
 fi
 
 # ================================================================ 2. links
-step "Linking the dotfiles"
+current=links
+stage links "Linking the dotfiles"
 
-for dir in "${PARENT_DIRS[@]}"; do
-    [[ -d "$dir" ]] || run mkdir -p "$dir"
-done
+link_deps=()
+command -v stow >/dev/null || link_deps+=(packages)
+if needs "${link_deps[@]}"; then
+    if ! command -v stow >/dev/null && ! $dry_run; then
+        fail "GNU stow is missing: sudo pacman -S stow (or run with --packages)"
+        skip_stage "Can't link without stow"
+    else
+        # What's in the way of a link (gets moved to the backup)?
+        in_the_way=()
+        present=()
+        for pkg in "${STOW_PACKAGES[@]}"; do
+            [[ -d "$DOTFILES/$pkg" ]] || continue
+            present+=("$pkg")
+            while IFS= read -r -d '' src; do
+                rel="${src#"$DOTFILES/$pkg/"}"
+                target="$HOME/$rel"
+                # Nothing there, or it already resolves to this repo's file (directly or via a linked folder)
+                [[ -e "$target" || -L "$target" ]] || continue
+                [[ "$(realpath -m "$target")" == "$(realpath -m "$src")" ]] && continue
+                in_the_way+=("$rel")
+            done < <(find "$DOTFILES/$pkg" \( -type f -o -type l \) -print0)
+        done
+        missing_dirs=()
+        for dir in "${PARENT_DIRS[@]}"; do [[ -d "$dir" ]] || missing_dirs+=("${dir/#$HOME/\~}"); done
 
-moved=0
-present=()
-for pkg in "${STOW_PACKAGES[@]}"; do
-    if [[ ! -d "$DOTFILES/$pkg" ]]; then skip "$pkg: not in the repo"; continue; fi
-    present+=("$pkg")
-    while IFS= read -r -d '' src; do
-        rel="${src#"$DOTFILES/$pkg/"}"
-        target="$HOME/$rel"
-        # Nothing there, or it already resolves to this repo's file (directly or via a linked folder)
-        [[ -e "$target" || -L "$target" ]] || continue
-        [[ "$(realpath -m "$target")" == "$(realpath -m "$src")" ]] && continue
-        warn "In the way, moving to the backup: ~/$rel"
-        run mkdir -p "$BACKUP/home/$(dirname "$rel")"
-        run mv "$target" "$BACKUP/home/$rel"
-        moved=$((moved + 1))
-    done < <(find "$DOTFILES/$pkg" \( -type f -o -type l \) -print0)
-done
+        (( ${#missing_dirs[@]} )) && plan "Create folders: ${missing_dirs[*]}"
+        plan "Link into your home folder with stow: ${present[*]}"
+        if (( ${#in_the_way[@]} )); then
+            plan "Move ${#in_the_way[@]} existing file(s) that are in the way to ${BACKUP/#$HOME/\~}/home:"
+            for rel in "${in_the_way[@]}"; do printf '      %s~/%s%s\n' "$D" "$rel" "$R"; done
+        fi
+        plan "Make the scripts executable"
+        plan "Enable the systemd user services: ${USER_SERVICES[*]}"
 
-if (( ${#present[@]} )); then
-    info "stow ${present[*]}"
-    run stow --restow --dir="$DOTFILES" --target="$HOME" "${present[@]}"
+        if apply_stage; then
+            for dir in "${PARENT_DIRS[@]}"; do [[ -d "$dir" ]] || run mkdir -p "$dir"; done
+            for rel in "${in_the_way[@]}"; do
+                run mkdir -p "$BACKUP/home/$(dirname "$rel")"
+                run mv "$HOME/$rel" "$BACKUP/home/$rel"
+            done
+            run stow --restow --dir="$DOTFILES" --target="$HOME" "${present[@]}"
+            run chmod +x "$DOTFILES"/hypr/.config/hypr/scripts/*.sh "$DOTFILES"/hypr/.config/hypr/scripts/*.py \
+                "$DOTFILES"/scripts/*.sh "$DOTFILES"/tuxblox/.local/bin/*
+            run systemctl --user daemon-reload
+            run systemctl --user enable "${USER_SERVICES[@]}"
+            ok "Dotfiles linked"
+        fi
+    fi
 fi
-info "Making the scripts executable"
-run chmod +x "$DOTFILES"/hypr/.config/hypr/scripts/*.sh "$DOTFILES"/hypr/.config/hypr/scripts/*.py "$DOTFILES"/scripts/*.sh \
-    "$DOTFILES"/tuxblox/.local/bin/*
-(( moved > 0 )) && warn "$moved existing file(s) moved to $BACKUP/home"
-info "Enabling the user services: ${USER_SERVICES[*]}"
-run systemctl --user daemon-reload
-run systemctl --user enable "${USER_SERVICES[@]}"
-ok "Dotfiles linked"
 
 # ================================================================ 3. Noctalia plugins
-step "Noctalia plugins"
+current=plugins
+stage plugins "Noctalia plugins"
 
 noctalia_settings="$DOTFILES/noctalia/settings.toml"
 mapfile -t plugin_ids < <(
@@ -239,96 +297,120 @@ mapfile -t plugin_ids < <(
     awk '/^\[plugins\]/ { p = 1; next } /^\[/ { p = 0 } p && /^enabled[[:space:]]*=/' "$noctalia_settings" |
     grep -o '"[^"]*"' | tr -d '"'
 )
-
 noctalia_was_running=false
 pgrep -x noctalia >/dev/null && noctalia_was_running=true
-
 noctalia_ready() { noctalia msg plugins list >/dev/null 2>&1; }
 
-if (( ${#plugin_ids[@]} == 0 )); then
-    skip "No plugins listed in noctalia/settings.toml"
-elif ! command -v noctalia >/dev/null; then
-    warn "Noctalia isn't installed"
-    todo "Install Noctalia, then run this script again from Hyprland to install its plugins"
-else
-    info "Plugins to install: ${plugin_ids[*]}"
-    if ! pgrep -x noctalia >/dev/null && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && ! $dry_run; then
-        info "Starting Noctalia (plugins are installed through the running shell)"
-        setsid -f noctalia >/dev/null 2>&1
-        for _ in $(seq 30); do noctalia_ready && break; sleep 0.5; done
-    fi
-    if $dry_run || noctalia_ready; then
-        for id in "${plugin_ids[@]}"; do
-            info "Fetching and enabling $id"
-            if $dry_run; then
-                printf '    %s$ noctalia msg plugins enable %s%s\n' "$D" "$id" "$R"
-            elif noctalia msg plugins enable "$id" >/dev/null 2>&1; then
-                ok "$id"
-            else
-                fail "$id could not be enabled"
-                todo "Enable the Noctalia plugin by hand: noctalia msg plugins enable $id"
-            fi
-        done
-    else
-        warn "Noctalia isn't running (it needs a Hyprland session)"
+plugin_deps=(links)
+command -v noctalia >/dev/null || plugin_deps+=(packages)
+if needs "${plugin_deps[@]}"; then
+    if (( ${#plugin_ids[@]} == 0 )); then
+        skip_stage "No plugins listed in noctalia/settings.toml"
+    elif ! command -v noctalia >/dev/null && ! $dry_run; then
+        warn "Noctalia isn't installed"
+        todo "Install Noctalia, then run this script again from Hyprland to install its plugins"
+        skip_stage "Can't install plugins without Noctalia"
+    elif ! $noctalia_was_running && [[ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] && ! $dry_run; then
+        warn "Noctalia isn't running and this isn't a Hyprland session"
         todo "Log in to Hyprland and run this script again to install the Noctalia plugins: ${plugin_ids[*]}"
+        skip_stage "Plugins are installed through the running shell"
+    else
+        $noctalia_was_running || plan "Start Noctalia (plugins are installed through the running shell)"
+        plan "Fetch and enable: ${plugin_ids[*]}"
+        if apply_stage; then
+            if ! $noctalia_was_running && ! $dry_run; then
+                info "Starting Noctalia"
+                setsid -f noctalia >/dev/null 2>&1
+                for _ in $(seq 30); do noctalia_ready && break; sleep 0.5; done
+            fi
+            for id in "${plugin_ids[@]}"; do
+                if $dry_run; then
+                    printf '    %s$ noctalia msg plugins enable %s%s\n' "$D" "$id" "$R"
+                elif noctalia msg plugins enable "$id" >/dev/null 2>&1; then
+                    ok "$id"
+                else
+                    fail "$id could not be enabled"
+                    todo "Enable the Noctalia plugin by hand: noctalia msg plugins enable $id"
+                fi
+            done
+        fi
     fi
 fi
 
-# ================================================================ 4. KDE + Noctalia settings
+# ================================================================ 4. KDE, Noctalia + EasyEffects settings
 if $do_import; then
-    step "KDE + Noctalia settings"
-    if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
-        warn "This is a Plasma session: Plasma would overwrite the imported files when you log out"
-        todo "Import the KDE + Noctalia settings from Hyprland or a TTY: $DOTFILES/scripts/desktop-sync.sh import"
-    else
-        # How many of the current settings files differ from the repo's copies?
-        changed=0
-        for f in "$DOTFILES"/kde/config/*; do
-            [[ -e "$f" ]] || continue
-            [[ -e "$HOME/.config/${f##*/}" ]] && ! cmp -s "$f" "$HOME/.config/${f##*/}" && changed=$((changed + 1))
-        done
-        for d in "$DOTFILES"/kde/local-share/*; do
-            [[ -e "$d" && -e "$HOME/.local/share/${d##*/}" ]] || continue
-            diff -rq "$d" "$HOME/.local/share/${d##*/}" >/dev/null 2>&1 || changed=$((changed + 1))
-        done
-        live_noctalia="$HOME/.local/state/noctalia/settings.toml"
-        [[ -e "$live_noctalia" && -e "$noctalia_settings" ]] && ! cmp -s "$live_noctalia" "$noctalia_settings" && changed=$((changed + 1))
-        if (( changed > 0 )); then
-            warn "$changed of your current KDE/Noctalia settings files differ from the repo's copies."
-            info "If this PC has the newer settings, keep them and save them to the repo instead:"
-            info "  $DOTFILES/scripts/desktop-sync.sh export"
-            import_question=ask_no
+    current=import
+    stage import "KDE, Noctalia + EasyEffects settings"
+    if needs plugins; then
+        if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
+            warn "This is a Plasma session: Plasma would overwrite the imported files when you log out"
+            todo "Import the settings from Hyprland or a TTY: $DOTFILES/scripts/desktop-sync.sh import"
+            skip_stage "Run it from Hyprland or a TTY"
         else
-            import_question=ask
+            # Which of the current settings differ from the repo's copies?
+            differ=()
+            for f in "$DOTFILES"/kde/config/*; do
+                [[ -e "$f" && -e "$HOME/.config/${f##*/}" ]] || continue
+                cmp -s "$f" "$HOME/.config/${f##*/}" || differ+=("~/.config/${f##*/}")
+            done
+            for d in "$DOTFILES"/kde/local-share/*; do
+                [[ -e "$d" && -e "$HOME/.local/share/${d##*/}" ]] || continue
+                diff -rq "$d" "$HOME/.local/share/${d##*/}" >/dev/null 2>&1 || differ+=("~/.local/share/${d##*/}")
+            done
+            live_noctalia="$HOME/.local/state/noctalia/settings.toml"
+            [[ -e "$live_noctalia" && -e "$noctalia_settings" ]] && ! cmp -s "$live_noctalia" "$noctalia_settings" &&
+                differ+=("~/.local/state/noctalia/settings.toml")
+            [[ -d "$HOME/.config/easyeffects" && -d "$DOTFILES/easyeffects/config/easyeffects" ]] &&
+                ! diff -rq "$DOTFILES/easyeffects/config/easyeffects" "$HOME/.config/easyeffects" >/dev/null 2>&1 &&
+                differ+=("~/.config/easyeffects")
+
+            running=()
+            pgrep -x noctalia >/dev/null && running+=(Noctalia)
+            pgrep -x easyeffects >/dev/null && running+=(EasyEffects)
+
+            plan "Copy the repo's settings into place (desktop-sync.sh import): KDE (colors, panels, shortcuts,"
+            printf '    KWin, ...), Noctalia (bar, plugins, theme, desktop widgets), EasyEffects (effects, presets)\n'
+            plan "Back up your current files to ~/.cache/desktop-config-backup-<date> first"
+            (( ${#running[@]} )) && plan "Stop ${running[*]} while copying, then start them again"
+            if (( ${#differ[@]} )); then
+                warn "${#differ[@]} of your current settings differ from the repo's copies and would be replaced:"
+                for f in "${differ[@]}"; do printf '      %s%s%s\n' "$D" "$f" "$R"; done
+                info "If this PC has the newer settings, answer n and save them to the repo instead:"
+                info "  $DOTFILES/scripts/desktop-sync.sh export"
+            fi
+
+            if apply_stage; then
+                for app in "${running[@]}"; do
+                    proc=${app,,}
+                    run pkill -x "$proc"
+                    $dry_run || { for _ in $(seq 20); do pgrep -x "$proc" >/dev/null || break; sleep 0.25; done; }
+                done
+                # desktop-sync.sh asks again if something is running; it was stopped above, so answer for it
+                if $dry_run; then
+                    run "$DOTFILES/scripts/desktop-sync.sh" import
+                else
+                    printf '    %s$ %s%s\n' "$D" "$DOTFILES/scripts/desktop-sync.sh import" "$R"
+                    "$DOTFILES/scripts/desktop-sync.sh" import <<< y
+                fi
+                for app in "${running[@]}"; do
+                    case "$app" in
+                        Noctalia)    run setsid -f noctalia ;;
+                        EasyEffects) run systemctl --user restart easyeffects.service ;;
+                    esac
+                done
+                if [[ " ${running[*]} " != *" Noctalia "* && -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+                    run setsid -f noctalia
+                fi
+                ok "Settings imported"
+            fi
         fi
-        do_it=false
-        $import_question "Replace the KDE + Noctalia settings (bar layout, plugins, theme, panels, shortcuts) with the repo's?" && do_it=true
-    fi
-    if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
-        :
-    elif $do_it; then
-        if pgrep -x noctalia >/dev/null; then
-            info "Stopping Noctalia for a moment, so it doesn't overwrite the new settings"
-            run pkill -x noctalia
-            $dry_run || { for _ in $(seq 20); do pgrep -x noctalia >/dev/null || break; sleep 0.25; done; }
-            noctalia_was_running=true
-        fi
-        info "Copying (your current files are backed up to ~/.cache first)"
-        run "$DOTFILES/scripts/desktop-sync.sh" import
-        if $noctalia_was_running || [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
-            info "Starting Noctalia with the new settings"
-            run setsid -f noctalia
-        fi
-        ok "Settings imported"
-    else
-        skip "Skipped. Later: $DOTFILES/scripts/desktop-sync.sh import"
     fi
 fi
 
 # ================================================================ 5. system config
 if $do_system; then
-    step "System config"
+    current=system
+    stage system "System config"
 
     sys="$DOTFILES/system"
     root_partuuid=$(findmnt -no PARTUUID / 2>/dev/null || true)
@@ -336,136 +418,164 @@ if $do_system; then
     ts_uuid=$(sudo cat /etc/timeshift/timeshift.json 2>/dev/null |
         sed -n 's/.*"backup_device_uuid"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1 || true)
     [[ -n "$ts_uuid" ]] || ts_uuid="$root_uuid"
-    info "This machine: root PARTUUID ${root_partuuid:-?}, Timeshift device ${ts_uuid:-?}"
-
-    rebuild_boot=false reload_sysctl=false restart_zram=false reload_udev=false
     tmpdir=$(mktemp -d); trap 'rm -rf "$tmpdir"' EXIT
 
-    # Copy one file from system/ to /, filling in the placeholders. Returns 0 if it was changed.
-    install_system_file() {
-        local rel="$1" src="$sys/$1" dest="/$1" new="$tmpdir/new"
-        if grep -q '@ROOT_PARTUUID@' "$src" && [[ -z "$root_partuuid" ]]; then
-            warn "/$rel: couldn't find the root partition, skipped"; return 1
-        fi
+    # Fill the placeholders of system/REL into $tmpdir/new and the current file into $tmpdir/cur.
+    # Prints its state: new / differs / same / no-root
+    prepare_system_file() {
+        local rel="$1" src="$sys/$1" dest="/$1"
+        if grep -q '@ROOT_PARTUUID@' "$src" && [[ -z "$root_partuuid" ]]; then echo no-root; return; fi
         sed -e "s|@ROOT_PARTUUID@|$root_partuuid|g" \
             -e "s|@TIMESHIFT_DEVICE_UUID@|$ts_uuid|g" \
-            -e "s|@HOME@|$HOME|g" "$src" > "$new"
-
+            -e "s|@HOME@|$HOME|g" "$src" > "$tmpdir/new"
         # Timeshift writes its own statistics into its config: ignore those when comparing
-        local cur="$tmpdir/cur"
-        sudo cat "$dest" 2>/dev/null | grep -v -e '"snapshot_size"' -e '"snapshot_count"' > "$cur" || true
-        if sudo test -f "$dest" && cmp -s "$new" "$cur"; then
-            ok "$dest is up to date"; return 1
+        sudo cat "$dest" 2>/dev/null | grep -v -e '"snapshot_size"' -e '"snapshot_count"' > "$tmpdir/cur" || true
+        if ! sudo test -f "$dest"; then echo new
+        elif cmp -s "$tmpdir/new" "$tmpdir/cur"; then echo same
+        else echo differs
         fi
-        if sudo test -f "$dest"; then
-            info "$dest differs:"
-            diff -u --color=always --label "$dest (now)" --label "$dest (repo)" "$cur" "$new" |
-                sed 's/^/      /' || true
-        else
-            info "$dest is new:"
-            sed 's/^/      + /' "$new"
-        fi
-        if ask "Apply $dest?"; then
-            if sudo test -f "$dest"; then
-                run sudo install -D -m 644 "$dest" "$BACKUP/system$dest"
-                run sudo chown "$USER:" "$BACKUP/system$dest"
-            fi
-            run sudo install -D -m 644 "$new" "$dest"
-            ok "$dest applied"
-            return 0
-        fi
-        skip "$dest left as it is"; return 1
     }
 
+    # ---- collect what this stage would do
+    sys_files=() sys_states=()
     while IFS= read -r -d '' file; do
         rel="${file#"$sys/"}"
-        case "$rel" in README.md) continue ;; esac
-        if install_system_file "$rel"; then
-            case "$rel" in
-                etc/kernel/cmdline|etc/mkinitcpio.d/*) rebuild_boot=true ;;
-                etc/sysctl.d/*) reload_sysctl=true ;;
-                etc/systemd/zram-generator.conf) restart_zram=true ;;
-                etc/udev/rules.d/*) reload_udev=true ;;
-            esac
-        fi
+        [[ "$rel" == README.md ]] && continue
+        sys_files+=("$rel"); sys_states+=("$(prepare_system_file "$rel")")
     done < <(find "$sys" -type f -print0 | sort -z)
 
-    if $rebuild_boot && ask "Kernel cmdline or boot presets changed. Rebuild the boot images now (mkinitcpio -P)?"; then
-        info "Rebuilding the unified kernel images (takes a minute)"
-        run sudo mkinitcpio -P
-        if command -v sbctl >/dev/null && sudo sbctl status 2>/dev/null | grep -q 'Installed:.*sbctl is installed'; then
-            info "Signing for Secure Boot"
-            run sudo sbctl sign-all
-        fi
-    fi
-    if $reload_sysctl; then info "Loading the new kernel settings"; run sudo sysctl --system --quiet; fi
-    if $reload_udev; then
-        info "Reloading udev rules (headset mic mute)"
-        run sudo udevadm control --reload
-        run sudo udevadm trigger --subsystem-match=hidraw
-    fi
-    if $restart_zram; then
-        info "Starting zram swap"
-        run sudo systemctl daemon-reload
-        run sudo systemctl restart systemd-zram-setup@zram0.service
-    fi
-
-    # ---- services
-    info "Services"
     unit_exists() { systemctl list-unit-files --no-legend "$1" "$1.service" 2>/dev/null | grep -q .; }
+    to_enable=()
     for svc in "${SERVICES_NOW[@]}" "${SERVICES_ENABLE[@]}"; do
-        if ! unit_exists "$svc"; then skip "$svc: not installed"; continue; fi
-        if systemctl is-enabled -q "$svc" 2>/dev/null; then ok "$svc enabled"; continue; fi
-        if [[ " ${SERVICES_ENABLE[*]} " == *" $svc "* ]]; then
-            run sudo systemctl enable "$svc"
-        else
-            run sudo systemctl enable --now "$svc"
-        fi
-        ok "$svc enabled"
+        unit_exists "$svc" && ! systemctl is-enabled -q "$svc" 2>/dev/null && to_enable+=("$svc")
     done
-    if command -v ufw >/dev/null && ! sudo ufw status 2>/dev/null | grep -q 'Status: active'; then
-        if ask "Turn on the firewall (ufw: block incoming, allow outgoing)?"; then
+    ufw_off=false
+    command -v ufw >/dev/null && ! sudo ufw status 2>/dev/null | grep -q 'Status: active' && ufw_off=true
+    uwsm_shown=true
+    grep -q "$UWSM_SESSION" /etc/pacman.conf 2>/dev/null && uwsm_shown=false
+    win_entry=false
+    sudo test -f /boot/loader/entries/windows.conf || { [[ -f /usr/share/edk2-shell/x64/Shell.efi ]] && win_entry=true; }
+
+    info "This machine: root PARTUUID ${root_partuuid:-?}, Timeshift device ${ts_uuid:-?}"
+    changes=0
+    for i in "${!sys_files[@]}"; do
+        case "${sys_states[$i]}" in
+            new)     plan "Add /${sys_files[$i]} (new; shows it and asks again)"; changes=$((changes + 1)) ;;
+            differs) plan "Update /${sys_files[$i]} (shows the diff and asks again; old file backed up)"; changes=$((changes + 1)) ;;
+            no-root) warn "/${sys_files[$i]}: couldn't find the root partition, left alone" ;;
+        esac
+    done
+    plan "Then, depending on what changed: rebuild the boot images (+ Secure Boot signing), reload sysctl / udev, restart zram"
+    (( ${#to_enable[@]} )) && plan "Enable services: ${to_enable[*]}" && changes=$((changes + 1))
+    $ufw_off && plan "Turn on the firewall (ufw: block incoming, allow outgoing; asks again)" && changes=$((changes + 1))
+    $uwsm_shown && plan "Hide the \"Hyprland (uwsm-managed)\" login entry (asks again)" && changes=$((changes + 1))
+    $win_entry && plan "Offer a Windows entry for systemd-boot (asks for the EFI shell name)" && changes=$((changes + 1))
+    plan "Check the Timeshift schedule"
+
+    if (( changes == 0 )); then
+        ok "Everything is already up to date"
+        STAGE_DONE[$current]=applied
+    elif apply_stage; then
+        rebuild_boot=false reload_sysctl=false restart_zram=false reload_udev=false
+        for i in "${!sys_files[@]}"; do
+            rel="${sys_files[$i]}" dest="/${sys_files[$i]}"
+            case "${sys_states[$i]}" in
+                same)    ok "$dest is up to date"; continue ;;
+                no-root) continue ;;
+            esac
+            prepare_system_file "$rel" >/dev/null
+            if [[ "${sys_states[$i]}" == differs ]]; then
+                info "$dest differs:"
+                diff -u --color=always --label "$dest (now)" --label "$dest (repo)" "$tmpdir/cur" "$tmpdir/new" |
+                    sed 's/^/      /' || true
+            else
+                info "$dest is new:"
+                sed 's/^/      + /' "$tmpdir/new"
+            fi
+            if confirm "Apply $dest?"; then
+                if [[ "${sys_states[$i]}" == differs ]]; then
+                    run sudo install -D -m 644 "$dest" "$BACKUP/system$dest"
+                    run sudo chown "$USER:" "$BACKUP/system$dest"
+                fi
+                run sudo install -D -m 644 "$tmpdir/new" "$dest"
+                ok "$dest applied"
+                case "$rel" in
+                    etc/kernel/cmdline|etc/mkinitcpio.d/*) rebuild_boot=true ;;
+                    etc/sysctl.d/*) reload_sysctl=true ;;
+                    etc/systemd/zram-generator.conf) restart_zram=true ;;
+                    etc/udev/rules.d/*) reload_udev=true ;;
+                esac
+            else
+                skip "$dest left as it is"
+            fi
+        done
+
+        if $rebuild_boot && confirm "Kernel cmdline or boot presets changed. Rebuild the boot images now (mkinitcpio -P)?"; then
+            info "Rebuilding the unified kernel images (takes a minute)"
+            run sudo mkinitcpio -P
+            if command -v sbctl >/dev/null && sudo sbctl status 2>/dev/null | grep -q 'Installed:.*sbctl is installed'; then
+                info "Signing for Secure Boot"
+                run sudo sbctl sign-all
+            fi
+        fi
+        if $reload_sysctl; then info "Loading the new kernel settings"; run sudo sysctl --system --quiet; fi
+        if $reload_udev; then
+            info "Reloading udev rules (headset mic mute)"
+            run sudo udevadm control --reload
+            run sudo udevadm trigger --subsystem-match=hidraw
+        fi
+        if $restart_zram; then
+            info "Starting zram swap"
+            run sudo systemctl daemon-reload
+            run sudo systemctl restart systemd-zram-setup@zram0.service
+        fi
+
+        # ---- services
+        for svc in "${to_enable[@]}"; do
+            if [[ " ${SERVICES_ENABLE[*]} " == *" $svc "* ]]; then
+                run sudo systemctl enable "$svc"
+            else
+                run sudo systemctl enable --now "$svc"
+            fi
+            ok "$svc enabled"
+        done
+        if $ufw_off && confirm "Turn on the firewall (ufw: block incoming, allow outgoing)?"; then
             run sudo ufw default deny incoming
             run sudo ufw default allow outgoing
             run sudo ufw --force enable
         fi
-    fi
 
-    # ---- hide the "Hyprland (uwsm-managed)" login entry
-    if grep -q "$UWSM_SESSION" /etc/pacman.conf 2>/dev/null; then
-        ok "uwsm login entry already hidden"
-    elif ask "Hide the extra \"Hyprland (uwsm-managed)\" entry on the login screen?"; then
-        run sudo sed -i "/^\[options\]/a NoExtract = $UWSM_SESSION" /etc/pacman.conf
-        run sudo rm -f "/$UWSM_SESSION"
-        ok "Hidden (pacman won't bring it back on updates)"
-    fi
+        # ---- hide the "Hyprland (uwsm-managed)" login entry
+        if $uwsm_shown && confirm "Hide the extra \"Hyprland (uwsm-managed)\" entry on the login screen?"; then
+            run sudo sed -i "/^\[options\]/a NoExtract = $UWSM_SESSION" /etc/pacman.conf
+            run sudo rm -f "/$UWSM_SESSION"
+            ok "Hidden (pacman won't bring it back on updates)"
+        fi
 
-    # ---- Windows entry in systemd-boot (Windows on its own disk, started via the EFI shell)
-    if sudo test -f /boot/loader/entries/windows.conf; then
-        ok "Windows boot entry exists"
-    elif [[ -f /usr/share/edk2-shell/x64/Shell.efi ]]; then
-        info "A Windows boot entry needs the Windows EFI partition's name in the EFI shell (e.g. HD1d65535a1)."
-        info "Find it with 'map -c' in the \"EFI Shell\" boot entry. Leave it empty to skip."
-        alias_name=""
-        $assume_yes || $dry_run || read -rp "  ${C2}?${R} Windows EFI shell name: " alias_name
-        if [[ -n "$alias_name" ]]; then
-            run sudo install -m 644 /usr/share/edk2-shell/x64/Shell.efi /boot/shellx64.efi
-            entry="title   Windows
+        # ---- Windows entry in systemd-boot (Windows on its own disk, started via the EFI shell)
+        if $win_entry; then
+            info "A Windows boot entry needs the Windows EFI partition's name in the EFI shell (e.g. HD1d65535a1)."
+            info "Find it with 'map -c' in the \"EFI Shell\" boot entry. Leave it empty to skip."
+            alias_name=""
+            $assume_yes || read -rp "  ${C2}?${R} Windows EFI shell name: " alias_name || true
+            if [[ -n "$alias_name" ]]; then
+                run sudo install -m 644 /usr/share/edk2-shell/x64/Shell.efi /boot/shellx64.efi
+                entry="title   Windows
 efi     /shellx64.efi
 options -nointerrupt -nomap -noversion ${alias_name}:EFI\\Microsoft\\Boot\\Bootmgfw.efi"
-            $dry_run || printf '%s\n' "$entry" | sudo tee /boot/loader/entries/windows.conf >/dev/null
-            if command -v sbctl >/dev/null && sudo sbctl status 2>/dev/null | grep -q 'sbctl is installed'; then
-                run sudo sbctl sign -s /boot/shellx64.efi
+                printf '    %s$ (write /boot/loader/entries/windows.conf)%s\n' "$D" "$R"
+                $dry_run || printf '%s\n' "$entry" | sudo tee /boot/loader/entries/windows.conf >/dev/null
+                if command -v sbctl >/dev/null && sudo sbctl status 2>/dev/null | grep -q 'sbctl is installed'; then
+                    run sudo sbctl sign -s /boot/shellx64.efi
+                fi
+                ok "Windows boot entry added"
+            else
+                todo "Windows in the boot menu: boot the \"EFI Shell\" entry, find the Windows partition with 'map -c', then run this script again with --system"
             fi
-            ok "Windows boot entry added"
-        else
-            todo "Windows in the boot menu: boot the \"EFI Shell\" entry, find the Windows partition with 'map -c', then run this script again with --system"
         fi
-    else
-        skip "edk2-shell not installed, no Windows boot entry"
     fi
 
-    # ---- Timeshift schedule
+    # ---- Timeshift schedule (only checked)
     if ls /etc/cron.d/timeshift-* >/dev/null 2>&1; then
         ok "Timeshift schedule active"
     else

@@ -54,9 +54,10 @@ existing() {
         '.[] | .id | select(. >= 1 and . <= ($max * 3)) | ((. - 1) % $max) + 1' | sort -nu
 }
 
-# Monitor (id) Bongo Cat is on, empty if it isn't running
+# Monitor (name) Bongo Cat is on, empty if it isn't running
 bongo_monitor() {
-    hyprctl clients -j | jq -r '.[] | select(.class == "BongoCat.x86_64") | .monitor' | head -1
+    id=$(hyprctl clients -j | jq -r '.[] | select(.class == "BongoCat.x86_64") | .monitor' | head -1)
+    [ -n "$id" ] && printf '%s' "$monitors_json" | jq -r --argjson id "$id" '.[] | select(.id == $id) | .name'
 }
 
 go() {   # go N: switch every monitor in one hyprctl call, then put the cursor back
@@ -74,14 +75,15 @@ go() {   # go N: switch every monitor in one hyprctl call, then put the cursor b
     # moving the cursor there also gives the focus to whatever window is under it.
     pos=$(hyprctl cursorpos -j | jq -r '"x = \(.x), y = \(.y)"')
     [ -n "$pos" ] && lua="${lua}hl.dispatch(hl.dsp.cursor.move({ $pos }))"
-    bongo_before=$(bongo_monitor)
     hyprctl eval "$lua" >/dev/null
-    # Bongo Cat is pinned (it follows every workspace change of its monitor). With no_focus on,
-    # Hyprland sometimes hands it to another monitor while the monitors switch one after the
-    # other. If that happened, put it back on its screen at full size.
-    if [ -n "$bongo_before" ] && [ "$(bongo_monitor)" != "$bongo_before" ]; then
-        name=$(printf '%s' "$monitors_json" | jq -r --argjson id "$bongo_before" '.[] | select(.id == $id) | .name')
-        [ -n "$name" ] && "$(dirname "$0")/bongocat-fit.sh" "$name"
+    # Bongo Cat is pinned (it follows every workspace change of the monitor it belongs to).
+    # After it was clicked, Hyprland can count it to the monitor that switches while it has
+    # focus history there (seen: the MSI takes it along to its new workspace). So after every
+    # switch: if it isn't on the screen bongocat-fit.sh last put it on, put it back there.
+    home=$(cat "${XDG_RUNTIME_DIR:-/tmp}/bongocat-monitor" 2>/dev/null)
+    now=$(bongo_monitor)
+    if [ -n "$home" ] && [ -n "$now" ] && [ "$now" != "$home" ]; then
+        "$(dirname "$0")/bongocat-fit.sh" "$home"
     fi
 }
 
