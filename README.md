@@ -325,7 +325,10 @@ gone, `stow --restow systemd` brings it back.
 ## Notes
 
 - **Bongo Cat** runs through XWayland. Native Wayland apps can't receive clicks through its
-  transparent window; XWayland apps (e.g. Spotify) can.
+  transparent window; XWayland apps (e.g. Spotify) can. Steam launch option
+  `%command% -monitor 3`: Unity otherwise puts its window back on the X11 primary (the MSI)
+  after focus changes. `desktop.sh` also puts it back on its screen after every desktop switch
+  (the screen `bongocat-fit.sh` last used), so a jump only flickers briefly.
 - **Sleep** uses `s2idle` (`mem_sleep_default=s2idle` in `system/etc/kernel/cmdline`) because
   this board doesn't wake from S3 under Linux.
 - **Secure Boot** is set up with `sbctl` (own keys + Microsoft's). The keys are never part of

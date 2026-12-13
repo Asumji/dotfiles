@@ -605,6 +605,7 @@ TODO+=(
     "Windows drive: add an /etc/fstab line for /mnt/windows (ntfs3, uid=1000,gid=1000,umask=022,windows_names,nofail) with its UUID from lsblk -f"
     "Hostname (if this is a new machine): sudo hostnamectl set-hostname NAME"
     "OpenLinkHub: set up your Corsair devices (RGB, profiles) again in its web UI"
+    "Bongo Cat: Steam → Properties → Launch Options: %command% -monitor 3 (keeps it on the HP)"
 )
 
 printf '\n  %s%sLeft to do by hand:%s\n' "$B" "$C2" "$R"
