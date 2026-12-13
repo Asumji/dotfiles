@@ -1,6 +1,7 @@
 config_version = 20
 
 [bar.default]
+center = [ "clock", "recorder" ]
 end = [ "tray", "clipboard", "network", "bluetooth", "volume", "control-center", "session" ]
 start = [ "launcher", "wallpaper", "workspaces", "minimized_windows_2" ]
 
@@ -102,14 +103,10 @@ widget_order = [ "lockscreen-login-box@DP-1", "lockscreen-login-box@HDMI-A-2", "
         show_weather = true
 
 [plugin_settings."noctalia/screen_recorder"]
-frame_rate = 30
 video_qp = 24
 
 [plugins]
 enabled = [ "noctalia/screen_recorder", "asumji/minimized-windows" ]
-
-[shell.launcher]
-pinned = [ "tuxblox-roblox-studio" ]
 
 [theme]
 builtin = "Noctalia"
@@ -139,6 +136,9 @@ type = "asumji/minimized-windows:minimized-windows"
 
 [widget.network]
 show_label = false
+
+[widget.recorder]
+type = "noctalia/screen_recorder:recorder"
 
 [widget.workspaces]
 show_labels = true
