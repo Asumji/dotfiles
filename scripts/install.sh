@@ -44,11 +44,13 @@ PACMAN_PACKAGES=(
     hyprland noctalia kitty neovim zsh zsh-theme-powerlevel10k fastfetch git stow base-devel
     xdg-desktop-portal-hyprland hyprpolkitagent plasma-integration
     # used by the scripts
-    jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo
+    jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo python
+    # Noctalia screen recorder plugin
+    slurp
     # apps referenced in the config
     dolphin steam easyeffects kwallet-pam libsecret
     # other apps
-    avidemux-qt
+    avidemux-qt tailscale
 )
 SYSTEM_PACKAGES=(
     # kernels, NVIDIA driver, boot
@@ -58,10 +60,10 @@ SYSTEM_PACKAGES=(
     # services enabled below
     networkmanager bluez bluez-utils cups avahi
 )
-AUR_PACKAGES=(helium-browser-bin ttf-meslo-nerd-font-powerlevel10k openlinkhub)
+AUR_PACKAGES=(helium-browser-bin ttf-meslo-nerd-font-powerlevel10k openlinkhub gpu-screen-recorder)
 
 # Enabled with --system (only the ones that are installed)
-SERVICES_NOW=(NetworkManager bluetooth cups avahi-daemon cronie ufw fstrim.timer systemd-timesyncd systemd-boot-update openlinkhub)
+SERVICES_NOW=(NetworkManager bluetooth cups avahi-daemon cronie ufw fstrim.timer systemd-timesyncd systemd-boot-update openlinkhub tailscaled)
 SERVICES_ENABLE=(nvidia-suspend nvidia-resume nvidia-hibernate)   # only take effect on sleep
 
 UWSM_SESSION="usr/share/wayland-sessions/hyprland-uwsm.desktop"

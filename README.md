@@ -85,7 +85,7 @@ sudo pacman -S --needed hyprland noctalia kitty neovim git stow \
 **Used by the scripts**
 
 ```bash
-sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo
+sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo python
 ```
 
 | Package | Needed for |
@@ -97,12 +97,13 @@ sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng xdotool xor
 | `libpulse` | `pactl`, muting minimized windows (works with PipeWire) |
 | `procps-ng` | `ps`, finding a window's child processes |
 | `xdotool`, `xorg-xwininfo` | `tuxblox-mapwindows`, showing TuxBlox's hidden Wine windows |
+| `python` | `hs80-micmute.py`, the headset's flip-to-mute |
 
 **Apps referenced in the config**
 
 ```bash
 sudo pacman -S --needed dolphin steam easyeffects kwallet-pam libsecret
-yay -S helium-browser-bin openlinkhub   # AUR: Helium browser (default browser), Corsair device service
+yay -S helium-browser-bin openlinkhub gpu-screen-recorder   # AUR: Helium browser (default browser), Corsair device service, screen recorder
 ```
 
 - `kwallet-pam`: unlocks KWallet in Hyprland, so apps (e.g. Claude) find a keyring.
@@ -115,12 +116,14 @@ yay -S helium-browser-bin openlinkhub   # AUR: Helium browser (default browser),
 **Other apps**
 
 ```bash
-sudo pacman -S --needed avidemux-qt
+sudo pacman -S --needed avidemux-qt tailscale
 ```
 
 - `avidemux-qt`: cutting videos and exporting them smaller. On Wayland + NVIDIA the preview
   stays transparent until you set Edit → Preferences → Display → Video Display to **Qt**
   (if needed, also turn off VDPAU under HW Accel)
+- `tailscale`: VPN between my devices; `tailscaled` is enabled by the install script, connect
+  with `sudo tailscale up`
 
 **Fonts**
 
@@ -132,7 +135,7 @@ yay -S ttf-meslo-nerd-font-powerlevel10k   # AUR: "MesloLGS NF", used by kitty
 
 | Plugin | Source | Extra packages |
 |---|---|---|
-| `noctalia/screen_recorder` | official (built in) | `gpu-screen-recorder`, `slurp` |
+| `noctalia/screen_recorder` | official (built in) | `gpu-screen-recorder` (AUR), `slurp`; to record your voice too set the plugin's Audio source to "both" |
 | Minimized Windows | this repo (`noctalia-plugins/`) | `socat`, `jq`, `grim` |
 
 Enable them under Noctalia Settings (SUPER + ,) → Plugins, then add their widgets to the bar.
@@ -155,8 +158,8 @@ script says what it's doing at every step and asks before changing anything impo
    `~/.cache/dotfiles-backup-<date>/`, links every stow package, makes the scripts executable
 3. **Noctalia plugins**: installs and enables every plugin listed in
    `noctalia/settings.toml` (`noctalia msg plugins enable …`), before the settings are applied
-4. **KDE + Noctalia settings**: copies them into place (`desktop-sync.sh import`), then
-   restarts Noctalia. Warns first if your current settings differ from the repo (on the PC
+4. **KDE, Noctalia + EasyEffects settings**: copies them into place (`desktop-sync.sh import`),
+   then restarts Noctalia. Warns first if your current settings differ from the repo (on the PC
    they come from, export instead). Skipped in a Plasma session
 5. **System config** (`--system`): the files in [`system/`](system/README.md) with a diff and a
    question per file, then rebuilds the boot images, enables the services, hides the uwsm login

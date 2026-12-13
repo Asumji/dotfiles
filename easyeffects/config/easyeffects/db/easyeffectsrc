@@ -1,6 +1,5 @@
 [StreamInputs]
 inputDevice=alsa_input.usb-Corsair_CORSAIR_HS80_MAX_WIRELESS_Gaming_Receiver_3C68B92548E37DF9-00.mono-fallback
-listenToMic=true
 plugins=rnnoise#0
 visiblePage=pluginsPage
 visiblePlugin=rnnoise#0
