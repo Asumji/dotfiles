@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Desktop config sync for ~/dotfiles: KDE Plasma and Noctalia
+# Desktop config sync for ~/dotfiles: KDE Plasma, Noctalia and EasyEffects
 #
 # These apps rewrite their config files whenever you change a setting, which
 # can replace symlinks with plain files. So instead of stowing them, this
@@ -45,6 +45,10 @@ ITEMS=(
 
     # ---- Noctalia: ~/.local/state/noctalia ----
     "$HOME/.local/state/noctalia|settings.toml|noctalia"               # everything from Noctalia's Settings window
+
+    # ---- EasyEffects ----
+    "$HOME/.config|easyeffects|easyeffects/config"                     # current effects (mic filter + noise reduction, output)
+    "$HOME/.local/share|easyeffects|easyeffects/local-share"           # saved presets
 )
 
 export_all() {
@@ -65,9 +69,10 @@ import_all() {
     local running=()
     pgrep -x plasmashell >/dev/null && running+=("Plasma")
     pgrep -x noctalia    >/dev/null && running+=("Noctalia")
+    pgrep -x easyeffects >/dev/null && running+=("EasyEffects")
     if (( ${#running[@]} )); then
         echo "Running right now: ${running[*]}. Running apps can overwrite imported files."
-        echo "(Plasma: import from Hyprland or a TTY. Noctalia: restart it afterwards.)"
+        echo "(Plasma: import from Hyprland or a TTY. Noctalia / EasyEffects: restart them afterwards.)"
         read -rp "Import anyway? [y/N] " answer
         [[ "$answer" == [yY] ]] || exit 0
     fi

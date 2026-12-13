@@ -11,6 +11,7 @@ old file and only then copies it into place.
 | `etc/systemd/zram-generator.conf` | Compressed swap in RAM, half the RAM size, zstd |
 | `etc/sysctl.d/99-vm-zram-parameters.conf` | Swap tuning recommended for zram |
 | `etc/timeshift/timeshift.json` | Timeshift: daily + boot snapshots (keep 5 / 3), home folder excluded |
+| `etc/udev/rules.d/70-corsair-hs80.rules` | Lets the logged-in user read the Corsair HS80 MAX receiver, so `hs80-micmute.py` can turn the flip-up boom into a real mic mute |
 
 Placeholders filled in by the install script for the machine it runs on:
 

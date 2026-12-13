@@ -13,4 +13,5 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
     hl.exec_cmd("easyeffects --hide-window") -- audio effects, runs in the background without opening its window
     hl.exec_cmd("~/.config/hypr/scripts/minimized-windows.sh") -- minimized windows: mute them, clean up their preview snapshots
+    hl.exec_cmd("~/.config/hypr/scripts/hs80-micmute.py") -- Corsair HS80 MAX: flipping the mic up really mutes it (no iCUE on Linux)
 end)

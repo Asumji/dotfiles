@@ -9,7 +9,7 @@ hl.layer_rule({
     match = {
         namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$",
     },
-    ignore_alpha = 0.5,
+    ignore_alpha = 0.25, -- blur everything at least 25% opaque (the glass bar/panels are ~45-55%)
     blur = true,
     blur_popups = true,
 })
@@ -46,3 +46,13 @@ hl.on("window.open", function(w)
         hl.exec_cmd("sleep 2; ~/.config/hypr/scripts/bongocat-fit.sh 3")
     end
 end)
+
+-- Smart gaps: a lone tiled window (or a maximized one) fills its screen like fullscreen,
+-- keeping its rounded corners, with only a 2 px gap: exactly the border width (border_size = 2 in
+-- crimson_orbit.lua), so the focus border stays visible around the screen edge.
+-- With a second window everything tiles with the normal gaps again.
+-- On the side monitors the Noctalia bar doesn't reserve space, so it's the whole screen;
+-- on the main monitor the window stops at the bar. Special workspaces (s[false], e.g. the
+-- minimized one) are left alone.
+hl.workspace_rule({ workspace = "w[tv1]s[false]", gaps_out = 2, gaps_in = 0 })
+hl.workspace_rule({ workspace = "f[1]s[false]", gaps_out = 2, gaps_in = 0 })

@@ -216,7 +216,7 @@ if (( ${#present[@]} )); then
     run stow --restow --dir="$DOTFILES" --target="$HOME" "${present[@]}"
 fi
 info "Making the scripts executable"
-run chmod +x "$DOTFILES"/hypr/.config/hypr/scripts/*.sh "$DOTFILES"/scripts/*.sh \
+run chmod +x "$DOTFILES"/hypr/.config/hypr/scripts/*.sh "$DOTFILES"/hypr/.config/hypr/scripts/*.py "$DOTFILES"/scripts/*.sh \
     "$DOTFILES"/tuxblox/.local/bin/*
 (( moved > 0 )) && warn "$moved existing file(s) moved to $BACKUP/home"
 ok "Dotfiles linked"
@@ -329,7 +329,7 @@ if $do_system; then
     [[ -n "$ts_uuid" ]] || ts_uuid="$root_uuid"
     info "This machine: root PARTUUID ${root_partuuid:-?}, Timeshift device ${ts_uuid:-?}"
 
-    rebuild_boot=false reload_sysctl=false restart_zram=false
+    rebuild_boot=false reload_sysctl=false restart_zram=false reload_udev=false
     tmpdir=$(mktemp -d); trap 'rm -rf "$tmpdir"' EXIT
 
     # Copy one file from system/ to /, filling in the placeholders. Returns 0 if it was changed.
@@ -376,6 +376,7 @@ if $do_system; then
                 etc/kernel/cmdline|etc/mkinitcpio.d/*) rebuild_boot=true ;;
                 etc/sysctl.d/*) reload_sysctl=true ;;
                 etc/systemd/zram-generator.conf) restart_zram=true ;;
+                etc/udev/rules.d/*) reload_udev=true ;;
             esac
         fi
     done < <(find "$sys" -type f -print0 | sort -z)
@@ -389,6 +390,11 @@ if $do_system; then
         fi
     fi
     if $reload_sysctl; then info "Loading the new kernel settings"; run sudo sysctl --system --quiet; fi
+    if $reload_udev; then
+        info "Reloading udev rules (headset mic mute)"
+        run sudo udevadm control --reload
+        run sudo udevadm trigger --subsystem-match=hidraw
+    fi
     if $restart_zram; then
         info "Starting zram swap"
         run sudo systemctl daemon-reload

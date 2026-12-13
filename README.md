@@ -8,8 +8,8 @@ separate SSD, NVIDIA RTX 3060, three monitors.
 
 | Area | What's set up |
 |---|---|
-| Hyprland | Lua config split into modules, Crimson Orbit theme (rotating crimson border, glass blur, springy animations), 3-monitor layout, window moves across screens, minimize to a hidden drawer |
-| Noctalia | Bar, launcher, notifications, lock screen, wallpaper; plugins for screen recording and a custom "Minimized Windows" taskbar |
+| Hyprland | Lua config split into modules, Crimson Orbit theme (subtle rotating crimson border and glow, glass blur, springy animations), 3-monitor layout, virtual desktops, smart gaps (a lone window fills its screen), window moves across screens, minimize to a hidden drawer |
+| Noctalia | Glass look (see-through blurred bar with translucent widget pills, glass panels), bar always on the main monitor and auto-hidden on the side monitors, desktop widgets, launcher, notifications, lock screen, wallpaper; plugins for screen recording and a custom "Minimized Windows" taskbar |
 | KDE Plasma | Crimson Orbit color scheme, panels, shortcuts, KWin settings (copied, see [KDE and Noctalia](#kde-and-noctalia-copied-not-linked)) |
 | kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes; title bar + blur in KDE only |
 | Neovim | Minimal `init.lua`: 4-wide indentation with spaces |
@@ -35,10 +35,11 @@ dotfiles/
 ├── system/             files for /etc, applied by install.sh --system (see system/README.md)
 ├── kde/                copies of KDE config files     (desktop-sync.sh)
 ├── noctalia/           copy of Noctalia's settings     (desktop-sync.sh)
+├── easyeffects/        copy of EasyEffects' settings  (desktop-sync.sh)
 ├── scripts/
 │   ├── install.sh      installs everything (packages, links, plugins, settings, system)
 │   ├── keybinds.sh     lists every Hyprland shortcut and what it runs (alias: shortcuts)
-│   └── desktop-sync.sh export/import for KDE + Noctalia
+│   └── desktop-sync.sh export/import for KDE + Noctalia + EasyEffects
 └── LICENSE
 ```
 
@@ -61,6 +62,7 @@ dotfiles/
 | `minimize-window.sh` | SUPER + M: silent snapshot for the hover preview, then minimize |
 | `restore-window.sh` | Restores a minimized window to the screen it was minimized on and focuses it |
 | `desktop.sh` | Virtual desktops: switches all monitors together (new / next / prev / go N / move N); `list` shows all desktops and their windows (alias `desktops`); `reset` moves every window back to desktop 1 |
+| `hs80-micmute.py` | Background helper: flipping the Corsair HS80 MAX mic up/down mutes/unmutes it in PipeWire (see Notes) |
 | `minimized-windows.sh` | Background helper: mutes minimized windows, deletes their snapshots on restore/close/logout, cleans leftovers at login |
 | `bongocat-fit.sh` | Stretches the Bongo Cat window over a monitor (by name or left-to-right number) |
 | `xwayland-primary.sh` | Makes a monitor the XWayland primary (X11 games open there; fixes Bongo Cat's monitor list) |
@@ -170,7 +172,7 @@ Running it again is safe.
 mkdir -p ~/.config/nvim ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin
 
 stow hypr kitty nvim zsh helium wallpapers noctalia-plugins tuxblox
-chmod +x hypr/.config/hypr/scripts/*.sh scripts/*.sh tuxblox/.local/bin/*
+chmod +x hypr/.config/hypr/scripts/*.sh hypr/.config/hypr/scripts/*.py scripts/*.sh tuxblox/.local/bin/*
 
 # KDE + Noctalia settings: log out of Plasma first (e.g. run this from Hyprland or a TTY)
 ./scripts/desktop-sync.sh import
@@ -203,7 +205,8 @@ stow's symlinks with plain files. So their files are **copied** by `scripts/desk
 
 Covered: KDE colors/theme, KWin, panels and widgets, shortcuts, input, lock screen, power
 management, Dolphin/Konsole/Spectacle, color schemes, Konsole profiles, and Noctalia's
-`settings.toml` (bar, theme, plugins, wallpaper). Not covered on purpose: downloaded themes,
+`settings.toml` (bar, theme, plugins, wallpaper, desktop widgets), and EasyEffects' effects and
+presets (`easyeffects/`: mic high-pass + noise reduction against the 50 Hz hum). Not covered on purpose: downloaded themes,
 monitor arrangement (machine-specific), KWallet.
 
 ## Keybinds
@@ -231,6 +234,7 @@ filters, e.g. `shortcuts minim`.
 | SUPER + , | Noctalia settings |
 | SUPER + V | Clipboard history |
 | SUPER + C | Calculator (launcher opened in `/calc` mode) |
+| SUPER + SHIFT + C | Color picker (Noctalia, pick any pixel on screen) |
 | ALT + Tab / ALT + SHIFT + Tab | Window switcher |
 | SUPER + L | Lock screen |
 | Print / SUPER + SHIFT + S | Screenshot of a region |
@@ -302,12 +306,26 @@ Started by `conf/autostart.lua` when Hyprland starts:
   this board doesn't wake from S3 under Linux.
 - **Secure Boot** is set up with `sbctl` (own keys + Microsoft's). The keys are never part of
   this repo; the install script prints the steps. Keep a backup of `/var/lib/sbctl` elsewhere.
+- **Headset mute**: the Corsair HS80 MAX only reports its flip-to-mute boom in its own HID
+  data (iCUE turns that into a mute on Windows). `hypr/.../scripts/hs80-micmute.py` (Hyprland
+  autostart) reads it and mutes / unmutes the mic in PipeWire, including EasyEffects' processed
+  mic. Needs `system/etc/udev/rules.d/70-corsair-hs80.rules` (read access to the receiver),
+  applied by `install.sh --system`. `hs80-micmute.py --debug` prints the raw reports.
 - **Keyboard**: the ROCCAT Vulcan AIMO's extra `-1` interface is disabled in `conf/input.lua`,
   it could get a stuck Caps Lock of its own.
 
 - **TuxBlox / Roblox Studio** with virtual desktop on: Wine creates the desktop window but
   never shows it. `tuxblox-mapwindows <pid>` (pid of the Studio process, shown by TuxBlox)
   maps all of the session's hidden windows. Needs `xdotool` and `xorg-xwininfo`.
+
+- **Look**:
+  - Focused windows are fully opaque, unfocused ones 90 % so the blur shows (`crimson_orbit.lua`).
+  - **Smart gaps** (`windowrules.lua`): a lone tiled or maximized window keeps only a 2 px gap
+    (the border width) so its focus border stays visible; with two windows the normal gaps return.
+  - **Noctalia bar**: always visible on the MSI (covered by fullscreen apps); on the DELL and HP
+    it's hidden until the cursor touches the top edge and doesn't reserve space, so windows
+    there use the full height.
+  - Noctalia's panel cards stay fairly opaque even in glass mode: that's built in (no setting).
 
 ## License
 

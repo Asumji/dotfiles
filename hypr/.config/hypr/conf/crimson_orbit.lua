@@ -27,7 +27,7 @@ hl.config({
         border_size = 2,
 
         col = {
-            active_border   = { colors = {"rgba(d73f4eee)", "rgba(ff6b78cc)", "rgba(a1313f55)", "rgba(ff9a96cc)"}, angle = 45 },
+            active_border   = { colors = {"rgba(d73f4e99)", "rgba(ff6b7877)", "rgba(a1313f33)", "rgba(ff9a9677)"}, angle = 45 }, -- toned down (was ee/cc/55/cc)
             inactive_border = "rgba(1a253666)",
         },
     },
@@ -39,16 +39,17 @@ hl.config({
         rounding       = 12,
         rounding_power = 2.5,
 
-        -- Slightly see-through windows so the blur shows (games are kept opaque below)
-        active_opacity   = 0.97,
+        -- Focused window fully opaque; unfocused ones slightly see-through so the blur shows
+        -- (games are kept opaque below)
+        active_opacity   = 1.0,
         inactive_opacity = 0.90,
 
         -- Crimson glow on the focused window, a dark navy shadow on the others
         shadow = {
             enabled        = true,
-            range          = 18,
+            range          = 14,
             render_power   = 3,
-            color          = 0x55d73f4e,
+            color          = 0x2ad73f4e, -- toned down (was 0x55, range 18)
             color_inactive = 0x880a1520,
         },
 

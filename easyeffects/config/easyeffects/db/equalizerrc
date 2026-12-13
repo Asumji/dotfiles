@@ -1,0 +1,12 @@
+[soe][Equalizer#0]
+bypass=true
+
+[soe][Equalizer#0#left]
+band0Gain=-6.84
+band1Gain=9
+band2Gain=9.86
+
+[soe][Equalizer#0#right]
+band0Gain=-6.84
+band1Gain=9
+band2Gain=9.86
