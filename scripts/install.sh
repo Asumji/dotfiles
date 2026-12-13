@@ -26,7 +26,7 @@ BACKUP="$HOME/.cache/dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
 # ---------------------------------------------------------------- what gets installed
 
 # Stow packages, each mirrors $HOME
-STOW_PACKAGES=(hypr kitty nvim zsh helium systemd wallpapers noctalia-plugins tuxblox)
+STOW_PACKAGES=(hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tuxblox)
 
 # systemd user services from the systemd/ package (run in Hyprland and Plasma)
 USER_SERVICES=(easyeffects.service hs80-micmute.service steam-silent-shortcuts.service)
@@ -36,6 +36,7 @@ USER_SERVICES=(easyeffects.service hs80-micmute.service steam-silent-shortcuts.s
 PARENT_DIRS=(
     "$HOME/.config"
     "$HOME/.config/nvim"
+    "$HOME/.config/fastfetch"
     "$HOME/Pictures"
     "$HOME/.local/share/noctalia/plugins"
     "$HOME/.local/bin"

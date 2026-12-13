@@ -13,6 +13,7 @@ separate SSD, NVIDIA RTX 3060, three monitors.
 | KDE Plasma | Crimson Orbit color scheme, panels, shortcuts, KWin settings (copied, see [KDE and Noctalia](#kde-and-noctalia-copied-not-linked)) |
 | kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes; title bar + blur in KDE only |
 | Neovim | Minimal `init.lua`: 4-wide indentation with spaces |
+| fastfetch | Boxed layout with hardware / software / desktop / uptime sections and OS age (based on [harilvfs](https://github.com/harilvfs/fastfetch), `old-days` branch; disks moved above memory so the tree stays connected with any number of drives) |
 | zsh | Powerlevel10k prompt, fastfetch on start, aliases (`nv`, `ll`, `py`, `shortcuts`, `desktops`, `mntWin`, `sTailscale`) |
 | Extras | Bongo Cat overlay, Steam games in the launcher (start Steam silently), minimized windows muted, KWallet as keyring in Hyprland, TuxBlox (Roblox Studio) window fix |
 
@@ -28,6 +29,7 @@ dotfiles/
 ├── kitty/              stow package -> ~/.config/kitty
 ├── nvim/               stow package -> ~/.config/nvim
 ├── zsh/                stow package -> ~/.zshrc, ~/.p10k.zsh
+├── fastfetch/          stow package -> ~/.config/fastfetch/config.jsonc
 ├── helium/             stow package -> ~/.config/helium-browser-flags.conf (KWallet as keyring)
 ├── systemd/            stow package -> ~/.config/systemd/user: services for both sessions (see Autostart)
 ├── tuxblox/            stow package -> ~/.local/bin/tuxblox-mapwindows
@@ -179,9 +181,9 @@ Running it again is safe.
 
 ```bash
 # Create the parent folders first, so stow links only these folders and not their parents
-mkdir -p ~/.config/nvim ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin ~/.config/systemd/user
+mkdir -p ~/.config/nvim ~/.config/fastfetch ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin ~/.config/systemd/user
 
-stow hypr kitty nvim zsh helium systemd wallpapers noctalia-plugins tuxblox
+stow hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tuxblox
 systemctl --user enable easyeffects.service hs80-micmute.service steam-silent-shortcuts.service
 chmod +x hypr/.config/hypr/scripts/*.sh hypr/.config/hypr/scripts/*.py scripts/*.sh tuxblox/.local/bin/*
 
@@ -358,5 +360,6 @@ gone, `stow --restow systemd` brings it back.
 ## License
 
 [MIT](LICENSE). Files from other projects keep their own licenses: the wallpaper, the kitty
-config (based on [ML4W dotfiles](https://github.com/mylinuxforwork/dotfiles)), and downloaded
+config (based on [ML4W dotfiles](https://github.com/mylinuxforwork/dotfiles)), the fastfetch
+config ([harilvfs/fastfetch](https://github.com/harilvfs/fastfetch), MIT) and downloaded
 color schemes (WhiteSur).
