@@ -101,7 +101,7 @@ sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng xdotool xor
 
 ```bash
 sudo pacman -S --needed dolphin steam easyeffects kwallet-pam libsecret
-yay -S helium-browser-bin   # AUR: Helium browser (default browser)
+yay -S helium-browser-bin openlinkhub   # AUR: Helium browser (default browser), Corsair device service
 ```
 
 - `kwallet-pam`: unlocks KWallet in Hyprland, so apps (e.g. Claude) find a keyring.
@@ -109,6 +109,7 @@ yay -S helium-browser-bin   # AUR: Helium browser (default browser)
   in Hyprland than in Plasma and log you out of every site
 - `easyeffects`: started in the background
 - `steam`: native Steam; Bongo Cat is a Steam game (app id 3419430)
+- `openlinkhub`: Corsair devices (RGB, headset) without iCUE; runs as the `openlinkhub` system service
 
 **Other apps**
 

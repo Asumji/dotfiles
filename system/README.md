@@ -21,7 +21,7 @@ Placeholders filled in by the install script for the machine it runs on:
 | `@TIMESHIFT_DEVICE_UUID@` | the backup device of an existing Timeshift config, otherwise the root file system (`findmnt -no UUID /`) |
 | `@HOME@` | your home folder |
 
-Also done by the script (no file here): enabling services (NetworkManager, Bluetooth, CUPS,
+Also done by the script (no file here): enabling services (NetworkManager, Bluetooth, CUPS, OpenLinkHub,
 Avahi, cronie for Timeshift, ufw, fstrim, NVIDIA suspend/resume/hibernate, ...), hiding the
 "Hyprland (uwsm-managed)" login entry through `NoExtract` in `/etc/pacman.conf`, and an
 optional Windows entry for systemd-boot.

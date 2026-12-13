@@ -54,10 +54,10 @@ SYSTEM_PACKAGES=(
     # services enabled below
     networkmanager bluez bluez-utils cups avahi
 )
-AUR_PACKAGES=(helium-browser-bin ttf-meslo-nerd-font-powerlevel10k)
+AUR_PACKAGES=(helium-browser-bin ttf-meslo-nerd-font-powerlevel10k openlinkhub)
 
 # Enabled with --system (only the ones that are installed)
-SERVICES_NOW=(NetworkManager bluetooth cups avahi-daemon cronie ufw fstrim.timer systemd-timesyncd systemd-boot-update)
+SERVICES_NOW=(NetworkManager bluetooth cups avahi-daemon cronie ufw fstrim.timer systemd-timesyncd systemd-boot-update openlinkhub)
 SERVICES_ENABLE=(nvidia-suspend nvidia-resume nvidia-hibernate)   # only take effect on sleep
 
 UWSM_SESSION="usr/share/wayland-sessions/hyprland-uwsm.desktop"
@@ -485,7 +485,7 @@ TODO+=(
       sudo sbctl verify     then turn Secure Boot on, and back up /var/lib/sbctl somewhere safe"
     "Windows drive: add an /etc/fstab line for /mnt/windows (ntfs3, uid=1000,gid=1000,umask=022,windows_names,nofail) with its UUID from lsblk -f"
     "Hostname (if this is a new machine): sudo hostnamectl set-hostname NAME"
-    "OpenLinkHub (RGB/device service) isn't covered, install and enable it separately if you need it"
+    "OpenLinkHub: set up your Corsair devices (RGB, profiles) again in its web UI"
 )
 
 printf '\n  %s%sLeft to do by hand:%s\n' "$B" "$C2" "$R"
