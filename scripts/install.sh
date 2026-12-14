@@ -625,7 +625,9 @@ TODO+=(
       sudo sbctl sign -s /boot/EFI/systemd/systemd-bootx64.efi /boot/EFI/BOOT/BOOTX64.EFI /boot/shellx64.efi
       sudo mkinitcpio -P    (signs the kernel images too)
       sudo sbctl verify     then turn Secure Boot on, and back up /var/lib/sbctl somewhere safe"
-    "Windows drive: add an /etc/fstab line for /mnt/windows (ntfs3, uid=1000,gid=1000,umask=022,windows_names,nofail) with its UUID from lsblk -f"
+    "Windows drive (read-only on purpose, works even when Windows left it marked dirty): add to /etc/fstab
+      UUID=<from lsblk -f>  /mnt/windows  ntfs-3g  ro,uid=1000,gid=1000,umask=022,nofail  0 0
+      (needs ntfs-3g; remount with the zsh alias mntWin)"
     "Hostname (if this is a new machine): sudo hostnamectl set-hostname NAME"
     "OpenLinkHub: set up your Corsair devices (RGB, profiles) again in its web UI"
     "Bongo Cat: Steam → Properties → Launch Options: %command% -monitor 3 (keeps it on the HP)"
