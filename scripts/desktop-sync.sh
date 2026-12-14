@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Desktop config sync for ~/dotfiles: KDE Plasma, Noctalia and EasyEffects
+# Desktop config sync for ~/dotfiles: Qt/KDE app theming, Noctalia and EasyEffects
 #
 # These apps rewrite their config files whenever you change a setting, which
 # can replace symlinks with plain files. So instead of stowing them, this
@@ -17,31 +17,13 @@ DOTFILES="${DOTFILES:-$HOME/dotfiles}"
 
 # Each entry: "source folder|path inside it|folder in the repo"
 ITEMS=(
-    # ---- KDE Plasma: ~/.config ----
-    "$HOME/.config|kdeglobals|kde/config"                              # colors, fonts, icons, global theme
-    "$HOME/.config|kwinrc|kde/config"                                  # window manager: effects, decorations, desktops
-    "$HOME/.config|kwinrulesrc|kde/config"                             # window rules
-    "$HOME/.config|plasmarc|kde/config"                                # Plasma theme
-    "$HOME/.config|plasmashellrc|kde/config"                           # panel sizes and positions
-    "$HOME/.config|plasma-org.kde.plasma.desktop-appletsrc|kde/config" # panels, widgets, wallpaper
-    "$HOME/.config|kglobalshortcutsrc|kde/config"                      # keyboard shortcuts
-    "$HOME/.config|khotkeysrc|kde/config"                              # custom shortcuts (older Plasma)
-    "$HOME/.config|krunnerrc|kde/config"                               # KRunner
-    "$HOME/.config|kcminputrc|kde/config"                              # mouse, keyboard, cursor theme
-    "$HOME/.config|kxkbrc|kde/config"                                  # keyboard layout
-    "$HOME/.config|ksplashrc|kde/config"                               # splash screen
-    "$HOME/.config|kscreenlockerrc|kde/config"                         # lock screen
-    "$HOME/.config|powerdevilrc|kde/config"                            # power management / sleep
-    "$HOME/.config|breezerc|kde/config"                                # Breeze window decoration
+    # ---- Qt / KDE apps (Dolphin etc.) in Hyprland: QT_QPA_PLATFORMTHEME=kde reads these ----
+    "$HOME/.config|kdeglobals|kde/config"                              # color scheme, fonts, icons, Kvantum style, kitty as terminal
+    "$HOME/.config|kcminputrc|kde/config"                              # cursor theme for KDE apps
     "$HOME/.config|dolphinrc|kde/config"                               # Dolphin
-    "$HOME/.config|konsolerc|kde/config"                               # Konsole
-    "$HOME/.config|spectaclerc|kde/config"                             # Spectacle (screenshots)
-    "$HOME/.config|systemsettingsrc|kde/config"                        # System Settings
-    "$HOME/.config|plasma-localerc|kde/config"                         # language / formats
-
-    # ---- KDE Plasma: ~/.local/share ----
+    "$HOME/.config/Kvantum|kvantum.kvconfig|kde/config/Kvantum"        # selected Kvantum theme
+    "$HOME/.config/Kvantum|CrimsonOrbit|kde/config/Kvantum"            # Crimson Orbit Kvantum theme
     "$HOME/.local/share|color-schemes|kde/local-share"                 # Crimson Orbit and other color schemes
-    "$HOME/.local/share|konsole|kde/local-share"                       # Konsole profiles and color schemes
 
     # ---- Noctalia: ~/.local/state/noctalia ----
     "$HOME/.local/state/noctalia|settings.toml|noctalia"               # everything from Noctalia's Settings window
@@ -67,12 +49,11 @@ export_all() {
 
 import_all() {
     local running=()
-    pgrep -x plasmashell >/dev/null && running+=("Plasma")
     pgrep -x noctalia    >/dev/null && running+=("Noctalia")
     pgrep -x easyeffects >/dev/null && running+=("EasyEffects")
     if (( ${#running[@]} )); then
         echo "Running right now: ${running[*]}. Running apps can overwrite imported files."
-        echo "(Plasma: import from Hyprland or a TTY. Noctalia / EasyEffects: restart them afterwards.)"
+        echo "(Restart Noctalia / EasyEffects afterwards.)"
         read -rp "Import anyway? [y/N] " answer
         [[ "$answer" == [yY] ]] || exit 0
     fi

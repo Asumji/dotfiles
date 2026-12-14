@@ -11,6 +11,8 @@ old file and only then copies it into place.
 | `etc/systemd/zram-generator.conf` | Compressed swap in RAM, half the RAM size, zstd |
 | `etc/sysctl.d/99-vm-zram-parameters.conf` | Swap tuning recommended for zram |
 | `etc/timeshift/timeshift.json` | Timeshift: daily + boot snapshots (keep 5 / 3), home folder excluded |
+| `etc/greetd/config.toml` | Login screen: greetd starts the Noctalia Greeter, with the user preselected |
+| `etc/pam.d/greetd` | greetd's PAM file plus `pam_kwallet5`, so the login password unlocks KWallet |
 | `etc/udev/rules.d/70-corsair-hs80.rules` | Lets the logged-in user read the Corsair HS80 MAX receiver, so `hs80-micmute.py` can turn the flip-up boom into a real mic mute |
 
 Placeholders filled in by the install script for the machine it runs on:
@@ -20,9 +22,11 @@ Placeholders filled in by the install script for the machine it runs on:
 | `@ROOT_PARTUUID@` | `findmnt -no PARTUUID /` |
 | `@TIMESHIFT_DEVICE_UUID@` | the backup device of an existing Timeshift config, otherwise the root file system (`findmnt -no UUID /`) |
 | `@HOME@` | your home folder |
+| `@USER@` | your user name |
 
 Also done by the script (no file here): enabling services (NetworkManager, Bluetooth, CUPS, OpenLinkHub,
-Avahi, cronie for Timeshift, ufw, fstrim, NVIDIA suspend/resume/hibernate, ...), hiding the
+Avahi, cronie for Timeshift, ufw, fstrim, NVIDIA suspend/resume/hibernate, ...), switching the
+login screen to greetd (disables the previous display manager, sets up the Noctalia Greeter), hiding the
 "Hyprland (uwsm-managed)" login entry through `NoExtract` in `/etc/pacman.conf`, and an
 optional Windows entry for systemd-boot.
 

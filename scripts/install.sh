@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs these dotfiles on a fresh (or existing) Arch Linux setup.
 #
-#   ./scripts/install.sh                      link the dotfiles, Noctalia plugins, KDE/Noctalia/EasyEffects settings
+#   ./scripts/install.sh                      link the dotfiles, Noctalia plugins, Qt app/Noctalia/EasyEffects settings
 #   ./scripts/install.sh --packages --system  everything: packages, dotfiles and system config
 #
 # Works in stages. Each stage lists exactly what it will do, then asks once [Y/n] (Enter = yes).
@@ -10,8 +10,8 @@
 # Options:
 #   --packages    install the needed packages (pacman + yay/paru; offers to install yay)
 #   --system      also apply the system config from system/ (kernel cmdline, boot images,
-#                 zram, Timeshift, services, ...): shows a diff and asks before every file
-#   --no-import   don't copy the KDE / Noctalia / EasyEffects settings into place
+#                 zram, Timeshift, login screen, services, ...): shows a diff and asks before every file
+#   --no-import   don't copy the Qt app / Noctalia / EasyEffects settings into place
 #   --yes         don't ask, answer every question with yes
 #   --dry-run     same stages and questions, but change nothing (only show the commands)
 #
@@ -28,7 +28,7 @@ BACKUP="$HOME/.cache/dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
 # Stow packages, each mirrors $HOME
 STOW_PACKAGES=(hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tuxblox)
 
-# systemd user services from the systemd/ package (run in Hyprland and Plasma)
+# systemd user services from the systemd/ package (started with every Hyprland session)
 USER_SERVICES=(easyeffects.service hs80-micmute.service steam-silent-shortcuts.service)
 
 # Created before stowing, so stow links only what's below them and doesn't turn these
@@ -46,13 +46,16 @@ PARENT_DIRS=(
 PACMAN_PACKAGES=(
     # core
     hyprland noctalia kitty neovim zsh zsh-theme-powerlevel10k fastfetch git stow base-devel
-    xdg-desktop-portal-hyprland hyprpolkitagent plasma-integration
+    xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+    # Qt/KDE apps (Dolphin) in Crimson Orbit without Plasma: KDE platform theme, Kvantum,
+    # Breeze icons + GTK theme, more image formats in Dolphin
+    plasma-integration kvantum breeze breeze-icons breeze-gtk kimageformats
     # used by the scripts
     jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo python
     # Noctalia screen recorder plugin (ffmpeg: recording-trim.sh)
     slurp ffmpeg
     # apps referenced in the config
-    dolphin steam easyeffects kwallet-pam libsecret
+    dolphin steam easyeffects kwallet kwallet-pam libsecret
     # other apps
     avidemux-qt tailscale
 )
@@ -63,6 +66,8 @@ SYSTEM_PACKAGES=(
     timeshift cronie zram-generator ufw
     # services enabled below
     networkmanager bluez bluez-utils cups avahi
+    # login screen
+    greetd noctalia-greeter
 )
 AUR_PACKAGES=(helium-browser-bin ttf-meslo-nerd-font-powerlevel10k openlinkhub gpu-screen-recorder)
 
@@ -107,7 +112,7 @@ banner() {
     printf '\n%s' "$C"
     printf '   ╭──────────────────────────────────────────────────────╮\n'
     printf '   │  %s✦  Asumji'"'"'s dotfiles%s%s                                │\n' "$B$C2" "$R" "$C"
-    printf '   │     %sCrimson Orbit · Hyprland + Noctalia + KDE Plasma%s%s │\n' "$D" "$R" "$C"
+    printf '   │     %sCrimson Orbit · Hyprland + Noctalia%s%s              │\n' "$D" "$R" "$C"
     printf '   ╰──────────────────────────────────────────────────────╯%s\n' "$R"
     printf '   %srepo%s   %s\n' "$D" "$R" "$DOTFILES"
     printf '   %smode%s   %s\n' "$D" "$R" "$mode"
@@ -338,72 +343,66 @@ if needs "${plugin_deps[@]}"; then
     fi
 fi
 
-# ================================================================ 4. KDE, Noctalia + EasyEffects settings
+# ================================================================ 4. Qt app, Noctalia + EasyEffects settings
 if $do_import; then
     current=import
-    stage import "KDE, Noctalia + EasyEffects settings"
+    stage import "Qt app, Noctalia + EasyEffects settings"
     if needs plugins; then
-        if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
-            warn "This is a Plasma session: Plasma would overwrite the imported files when you log out"
-            todo "Import the settings from Hyprland or a TTY: $DOTFILES/scripts/desktop-sync.sh import"
-            skip_stage "Run it from Hyprland or a TTY"
-        else
-            # Which of the current settings differ from the repo's copies?
-            differ=()
-            for f in "$DOTFILES"/kde/config/*; do
-                [[ -e "$f" && -e "$HOME/.config/${f##*/}" ]] || continue
-                cmp -s "$f" "$HOME/.config/${f##*/}" || differ+=("~/.config/${f##*/}")
+        # Which of the current settings differ from the repo's copies?
+        differ=()
+        for f in "$DOTFILES"/kde/config/*; do
+            [[ -e "$f" && -e "$HOME/.config/${f##*/}" ]] || continue
+            diff -rq "$f" "$HOME/.config/${f##*/}" >/dev/null 2>&1 || differ+=("~/.config/${f##*/}")
+        done
+        for d in "$DOTFILES"/kde/local-share/*; do
+            [[ -e "$d" && -e "$HOME/.local/share/${d##*/}" ]] || continue
+            diff -rq "$d" "$HOME/.local/share/${d##*/}" >/dev/null 2>&1 || differ+=("~/.local/share/${d##*/}")
+        done
+        live_noctalia="$HOME/.local/state/noctalia/settings.toml"
+        [[ -e "$live_noctalia" && -e "$noctalia_settings" ]] && ! cmp -s "$live_noctalia" "$noctalia_settings" &&
+            differ+=("~/.local/state/noctalia/settings.toml")
+        [[ -d "$HOME/.config/easyeffects" && -d "$DOTFILES/easyeffects/config/easyeffects" ]] &&
+            ! diff -rq "$DOTFILES/easyeffects/config/easyeffects" "$HOME/.config/easyeffects" >/dev/null 2>&1 &&
+            differ+=("~/.config/easyeffects")
+
+        running=()
+        pgrep -x noctalia >/dev/null && running+=(Noctalia)
+        pgrep -x easyeffects >/dev/null && running+=(EasyEffects)
+
+        plan "Copy the repo's settings into place (desktop-sync.sh import): Qt/KDE apps (Crimson Orbit"
+        printf '    colors, Kvantum, Dolphin), Noctalia (bar, plugins, theme, desktop widgets), EasyEffects (effects, presets)\n'
+        plan "Back up your current files to ~/.cache/desktop-config-backup-<date> first"
+        (( ${#running[@]} )) && plan "Stop ${running[*]} while copying, then start them again"
+        if (( ${#differ[@]} )); then
+            warn "${#differ[@]} of your current settings differ from the repo's copies and would be replaced:"
+            for f in "${differ[@]}"; do printf '      %s%s%s\n' "$D" "$f" "$R"; done
+            info "If this PC has the newer settings, answer n and save them to the repo instead:"
+            info "  $DOTFILES/scripts/desktop-sync.sh export"
+        fi
+
+        if apply_stage; then
+            for app in "${running[@]}"; do
+                proc=${app,,}
+                run pkill -x "$proc"
+                $dry_run || { for _ in $(seq 20); do pgrep -x "$proc" >/dev/null || break; sleep 0.25; done; }
             done
-            for d in "$DOTFILES"/kde/local-share/*; do
-                [[ -e "$d" && -e "$HOME/.local/share/${d##*/}" ]] || continue
-                diff -rq "$d" "$HOME/.local/share/${d##*/}" >/dev/null 2>&1 || differ+=("~/.local/share/${d##*/}")
+            # desktop-sync.sh asks again if something is running; it was stopped above, so answer for it
+            if $dry_run; then
+                run "$DOTFILES/scripts/desktop-sync.sh" import
+            else
+                printf '    %s$ %s%s\n' "$D" "$DOTFILES/scripts/desktop-sync.sh import" "$R"
+                "$DOTFILES/scripts/desktop-sync.sh" import <<< y
+            fi
+            for app in "${running[@]}"; do
+                case "$app" in
+                    Noctalia)    run setsid -f noctalia ;;
+                    EasyEffects) run systemctl --user restart easyeffects.service ;;
+                esac
             done
-            live_noctalia="$HOME/.local/state/noctalia/settings.toml"
-            [[ -e "$live_noctalia" && -e "$noctalia_settings" ]] && ! cmp -s "$live_noctalia" "$noctalia_settings" &&
-                differ+=("~/.local/state/noctalia/settings.toml")
-            [[ -d "$HOME/.config/easyeffects" && -d "$DOTFILES/easyeffects/config/easyeffects" ]] &&
-                ! diff -rq "$DOTFILES/easyeffects/config/easyeffects" "$HOME/.config/easyeffects" >/dev/null 2>&1 &&
-                differ+=("~/.config/easyeffects")
-
-            running=()
-            pgrep -x noctalia >/dev/null && running+=(Noctalia)
-            pgrep -x easyeffects >/dev/null && running+=(EasyEffects)
-
-            plan "Copy the repo's settings into place (desktop-sync.sh import): KDE (colors, panels, shortcuts,"
-            printf '    KWin, ...), Noctalia (bar, plugins, theme, desktop widgets), EasyEffects (effects, presets)\n'
-            plan "Back up your current files to ~/.cache/desktop-config-backup-<date> first"
-            (( ${#running[@]} )) && plan "Stop ${running[*]} while copying, then start them again"
-            if (( ${#differ[@]} )); then
-                warn "${#differ[@]} of your current settings differ from the repo's copies and would be replaced:"
-                for f in "${differ[@]}"; do printf '      %s%s%s\n' "$D" "$f" "$R"; done
-                info "If this PC has the newer settings, answer n and save them to the repo instead:"
-                info "  $DOTFILES/scripts/desktop-sync.sh export"
+            if [[ " ${running[*]} " != *" Noctalia "* && -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+                run setsid -f noctalia
             fi
-
-            if apply_stage; then
-                for app in "${running[@]}"; do
-                    proc=${app,,}
-                    run pkill -x "$proc"
-                    $dry_run || { for _ in $(seq 20); do pgrep -x "$proc" >/dev/null || break; sleep 0.25; done; }
-                done
-                # desktop-sync.sh asks again if something is running; it was stopped above, so answer for it
-                if $dry_run; then
-                    run "$DOTFILES/scripts/desktop-sync.sh" import
-                else
-                    printf '    %s$ %s%s\n' "$D" "$DOTFILES/scripts/desktop-sync.sh import" "$R"
-                    "$DOTFILES/scripts/desktop-sync.sh" import <<< y
-                fi
-                for app in "${running[@]}"; do
-                    case "$app" in
-                        Noctalia)    run setsid -f noctalia ;;
-                        EasyEffects) run systemctl --user restart easyeffects.service ;;
-                    esac
-                done
-                if [[ " ${running[*]} " != *" Noctalia "* && -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
-                    run setsid -f noctalia
-                fi
-                ok "Settings imported"
-            fi
+            ok "Settings imported"
         fi
     fi
 fi
@@ -428,7 +427,8 @@ if $do_system; then
         if grep -q '@ROOT_PARTUUID@' "$src" && [[ -z "$root_partuuid" ]]; then echo no-root; return; fi
         sed -e "s|@ROOT_PARTUUID@|$root_partuuid|g" \
             -e "s|@TIMESHIFT_DEVICE_UUID@|$ts_uuid|g" \
-            -e "s|@HOME@|$HOME|g" "$src" > "$tmpdir/new"
+            -e "s|@HOME@|$HOME|g" \
+            -e "s|@USER@|$USER|g" "$src" > "$tmpdir/new"
         # Timeshift writes its own statistics into its config: ignore those when comparing
         sudo cat "$dest" 2>/dev/null | grep -v -e '"snapshot_size"' -e '"snapshot_count"' > "$tmpdir/cur" || true
         if ! sudo test -f "$dest"; then echo new
@@ -452,6 +452,14 @@ if $do_system; then
     done
     ufw_off=false
     command -v ufw >/dev/null && ! sudo ufw status 2>/dev/null | grep -q 'Status: active' && ufw_off=true
+    # Login screen: greetd + Noctalia Greeter replaces whatever display manager is enabled
+    dm_link=$(readlink /etc/systemd/system/display-manager.service 2>/dev/null || true)
+    dm_now=${dm_link##*/}
+    dm_switch=false
+    unit_exists greetd && [[ "$dm_now" != greetd.service ]] && dm_switch=true
+    greeter_setup=false
+    command -v noctalia-greeter-apply-appearance >/dev/null &&
+        ! sudo test -f /var/lib/noctalia-greeter/greeter.toml && greeter_setup=true
     uwsm_shown=true
     grep -q "$UWSM_SESSION" /etc/pacman.conf 2>/dev/null && uwsm_shown=false
     win_entry=false
@@ -468,6 +476,8 @@ if $do_system; then
     done
     plan "Then, depending on what changed: rebuild the boot images (+ Secure Boot signing), reload sysctl / udev, restart zram"
     (( ${#to_enable[@]} )) && plan "Enable services: ${to_enable[*]}" && changes=$((changes + 1))
+    $greeter_setup && plan "Set up Noctalia Greeter (noctalia-greeter-apply-appearance --setup-system)" && changes=$((changes + 1))
+    $dm_switch && plan "Login screen: ${dm_now:-none} -> greetd + Noctalia Greeter, from the next boot (asks again)" && changes=$((changes + 1))
     $ufw_off && plan "Turn on the firewall (ufw: block incoming, allow outgoing; asks again)" && changes=$((changes + 1))
     $uwsm_shown && plan "Hide the \"Hyprland (uwsm-managed)\" login entry (asks again)" && changes=$((changes + 1))
     $win_entry && plan "Offer a Windows entry for systemd-boot (asks for the EFI shell name)" && changes=$((changes + 1))
@@ -544,6 +554,18 @@ if $do_system; then
             run sudo ufw default deny incoming
             run sudo ufw default allow outgoing
             run sudo ufw --force enable
+        fi
+
+        # ---- login screen: greetd + Noctalia Greeter (its config and PAM file come from system/)
+        if $greeter_setup; then
+            run sudo noctalia-greeter-apply-appearance --setup-system
+            ok "Noctalia Greeter set up"
+        fi
+        if $dm_switch && confirm "Switch the login screen to greetd + Noctalia Greeter (from the next boot)?"; then
+            [[ -n "$dm_now" ]] && run sudo systemctl disable "$dm_now"
+            run sudo systemctl enable greetd.service
+            ok "greetd enabled, takes over at the next boot"
+            todo "After the first login: noctalia msg greeter-sync (copies wallpaper, colors and monitor layout to the login screen)"
         fi
 
         # ---- hide the "Hyprland (uwsm-managed)" login entry

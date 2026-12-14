@@ -1,6 +1,6 @@
 [Unit]
 Description=EasyEffects audio effects in the background (mic filter, noise reduction, output)
-# Needs a desktop session: started with graphical-session.target (Plasma, or Hyprland through
+# Needs a desktop session: started with graphical-session.target (Hyprland starts it through
 # hyprland-session.target) and stopped with it
 PartOf=graphical-session.target
 After=graphical-session.target pipewire-pulse.service

@@ -6,5 +6,5 @@ Type=oneshot
 ExecStart=%h/.config/hypr/scripts/steam-silent-shortcuts.sh
 
 [Install]
-# Started with every desktop session (Plasma, or Hyprland via hyprland-session.target)
+# Started with every Hyprland session (via hyprland-session.target)
 WantedBy=graphical-session.target

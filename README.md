@@ -1,8 +1,8 @@
 # dotfiles
 
-My Arch Linux desktop: **Hyprland** with the **Noctalia** shell for focused work, **KDE Plasma**
-for everyday use and gaming, both themed in **Crimson Orbit**. Dual boot with Windows on a
-separate SSD, NVIDIA RTX 3060, three monitors.
+My Arch Linux desktop: **Hyprland** with the **Noctalia** shell, themed in **Crimson Orbit**,
+from the login screen to the apps. Dual boot with Windows on a separate SSD, NVIDIA RTX 3060,
+three monitors.
 
 ![Preview: Hyprland with the glass Noctalia bar, desktop widgets and fastfetch in kitty](assets/preview.webp)
 
@@ -12,8 +12,9 @@ separate SSD, NVIDIA RTX 3060, three monitors.
 |---|---|
 | Hyprland | Lua config split into modules, Crimson Orbit theme (subtle rotating crimson border and glow, glass blur, springy animations), 3-monitor layout, virtual desktops, smart gaps (a lone window fills its screen), window moves across screens, minimize to a hidden drawer |
 | Noctalia | Glass look (see-through blurred bar with translucent widget pills, glass panels), bar always on the main monitor and auto-hidden on the side monitors, desktop widgets, launcher, notifications, lock screen, wallpaper; plugins for screen recording and a custom "Minimized Windows" taskbar |
-| KDE Plasma | Crimson Orbit color scheme, panels, shortcuts, KWin settings (copied, see [KDE and Noctalia](#kde-and-noctalia-copied-not-linked)) |
-| kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes; title bar + blur in KDE only |
+| Login screen | greetd + Noctalia Greeter: same wallpaper, colors and monitor layout as the shell; unlocks KWallet with the login password |
+| Qt / KDE apps | Dolphin & co. in Crimson Orbit with Kvantum, without Plasma (`plasma-integration` + `kdeglobals`, copied, see [Noctalia, Qt apps and EasyEffects](#noctalia-qt-apps-and-easyeffects-copied-not-linked)) |
+| kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes |
 | Neovim | Minimal `init.lua`: 4-wide indentation with spaces |
 | fastfetch | Boxed layout with hardware / software / desktop / uptime sections and OS age (based on [harilvfs](https://github.com/harilvfs/fastfetch), `old-days` branch; disks moved above memory so the tree stays connected with any number of drives) |
 | zsh | Powerlevel10k prompt, fastfetch on start, aliases (`nv`, `ll`, `py`, `shortcuts`, `desktops`, `mntWin`, `sTailscale`) |
@@ -39,13 +40,13 @@ dotfiles/
 ├── noctalia-plugins/   stow package -> ~/.local/share/noctalia/plugins/minimized-windows
 ├── assets/            README images (preview.webp)
 ├── system/             files for /etc, applied by install.sh --system (see system/README.md)
-├── kde/                copies of KDE config files     (desktop-sync.sh)
+├── kde/                Qt/KDE app theming: kdeglobals, Kvantum, color schemes (desktop-sync.sh)
 ├── noctalia/           copy of Noctalia's settings     (desktop-sync.sh)
 ├── easyeffects/        copy of EasyEffects' settings  (desktop-sync.sh)
 ├── scripts/
 │   ├── install.sh      installs everything (packages, links, plugins, settings, system)
 │   ├── keybinds.sh     lists every Hyprland shortcut and what it runs (alias: shortcuts)
-│   └── desktop-sync.sh export/import for KDE + Noctalia + EasyEffects
+│   └── desktop-sync.sh export/import for Qt app theming + Noctalia + EasyEffects
 └── LICENSE
 ```
 
@@ -57,7 +58,7 @@ dotfiles/
 | `autostart.lua` | Everything started at login (see [Autostart](#autostart)) |
 | `binds.lua` | Keybinds (see [Keybinds](#keybinds)) |
 | `windowrules.lua` | Noctalia settings window, blur layers, Bongo Cat overlay |
-| `crimson_orbit.lua` | Theme: colors, borders, gaps, blur, shadows, animations, Qt apps use KDE colors. Remove its `require` in `hyprland.lua` to revert |
+| `crimson_orbit.lua` | Theme: colors, borders, gaps, blur, shadows, animations, Qt apps use the KDE color scheme + Kvantum. Remove its `require` in `hyprland.lua` to revert |
 | `misc.lua`, `general.lua`, `decoration.lua`, `animations.lua`, `input.lua`, `layouts.lua`, `gestures.lua`, `environments.lua` | Base settings |
 
 ### Helper scripts (`hypr/.config/hypr/scripts/`)
@@ -85,7 +86,23 @@ All from the official repos unless marked **AUR**.
 ```bash
 sudo pacman -S --needed hyprland noctalia kitty neovim git stow \
     zsh zsh-theme-powerlevel10k fastfetch \
-    xdg-desktop-portal-hyprland hyprpolkitagent plasma-integration
+    xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+```
+
+**Qt / KDE apps without Plasma**
+
+```bash
+sudo pacman -S --needed plasma-integration kvantum breeze breeze-icons breeze-gtk kimageformats
+```
+
+`plasma-integration` lets Qt apps read `kdeglobals` (Crimson Orbit colors, Kvantum style,
+icons, kitty as terminal) under Hyprland. It pulls in KWin and `plasma-workspace` as
+dependencies; they're only on disk, nothing starts them.
+
+**Login screen** (installed and switched to by `install.sh --system`)
+
+```bash
+sudo pacman -S --needed greetd noctalia-greeter
 ```
 
 **Used by the scripts**
@@ -108,14 +125,14 @@ sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng xdotool xor
 **Apps referenced in the config**
 
 ```bash
-sudo pacman -S --needed dolphin steam easyeffects kwallet-pam libsecret
+sudo pacman -S --needed dolphin steam easyeffects kwallet kwallet-pam libsecret
 yay -S helium-browser-bin openlinkhub gpu-screen-recorder   # AUR: Helium browser (default browser), Corsair device service, screen recorder
 ```
 
-- `kwallet-pam`: unlocks KWallet in Hyprland, so apps (e.g. Claude) find a keyring.
-  Helium is told to always use it (`helium/`), otherwise it would pick a different keyring
-  in Hyprland than in Plasma and log you out of every site
-- `easyeffects`: started in the background (systemd user service, both sessions)
+- `kwallet-pam`: unlocks KWallet with the login password (greetd's PAM file in `system/`,
+  `pam_kwallet_init` in Hyprland), so apps (e.g. Claude) find a keyring. Helium is told to
+  always use it (`helium/`), otherwise it may pick another keyring and log you out of every site
+- `easyeffects`: started in the background (systemd user service)
 - `steam`: native Steam; Bongo Cat is a Steam game (app id 3419430)
 - `openlinkhub`: Corsair devices (RGB, headset) without iCUE; runs as the `openlinkhub` system service
 
@@ -168,12 +185,13 @@ the same stages and questions but changes nothing, it only prints the commands. 
    `~/.cache/dotfiles-backup-<date>/`, links every stow package, makes the scripts executable
 3. **Noctalia plugins**: installs and enables every plugin listed in
    `noctalia/settings.toml` (`noctalia msg plugins enable …`), before the settings are applied
-4. **KDE, Noctalia + EasyEffects settings**: copies them into place (`desktop-sync.sh import`),
+4. **Qt app, Noctalia + EasyEffects settings**: copies them into place (`desktop-sync.sh import`),
    then restarts Noctalia. Warns first if your current settings differ from the repo (on the PC
-   they come from, export instead). Skipped in a Plasma session
+   they come from, export instead)
 5. **System config** (`--system`): the files in [`system/`](system/README.md) with a diff and a
-   question per file, then rebuilds the boot images, enables the services, hides the uwsm login
-   entry, offers a Windows boot entry and checks the Timeshift schedule
+   question per file, then rebuilds the boot images, enables the services, switches the login
+   screen to greetd + Noctalia Greeter, hides the uwsm login entry, offers a Windows boot entry
+   and checks the Timeshift schedule
 6. **To-do list** of what can't or shouldn't be automated (Secure Boot keys, fstab, hostname, ...)
 
 Options: `--no-import`, `--yes` (don't ask), `--dry-run` (only show what would happen).
@@ -190,7 +208,7 @@ stow hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tu
 systemctl --user enable easyeffects.service hs80-micmute.service steam-silent-shortcuts.service
 chmod +x hypr/.config/hypr/scripts/*.sh hypr/.config/hypr/scripts/*.py scripts/*.sh tuxblox/.local/bin/*
 
-# KDE + Noctalia settings: log out of Plasma first (e.g. run this from Hyprland or a TTY)
+# Qt app theming, Noctalia + EasyEffects settings
 ./scripts/desktop-sync.sh import
 ```
 
@@ -208,10 +226,13 @@ hyprctl configerrors
   names `DP-1`, `HDMI-A-2`, `DP-2`. Find yours with `hyprctl monitors`.
 - **Bongo Cat** (`conf/windowrules.lua`): opens on screen 3 (counted from the left).
 - **Wallpaper** path in Noctalia's settings: `~/Pictures/Wallpapers/207.jpg`.
+- **Login screen**: after the first login run `noctalia msg greeter-sync` (and again after
+  changing the wallpaper or colors). It copies the look and monitor layout to the greeter;
+  the Sync button under Settings → Security doesn't show up in Noctalia 5.7, the command works.
 
-## KDE and Noctalia: copied, not linked
+## Noctalia, Qt apps and EasyEffects: copied, not linked
 
-KDE and Noctalia rewrite their config files whenever a setting changes, which would replace
+These apps rewrite their config files whenever a setting changes, which would replace
 stow's symlinks with plain files. So their files are **copied** by `scripts/desktop-sync.sh`:
 
 ```bash
@@ -219,11 +240,11 @@ stow's symlinks with plain files. So their files are **copied** by `scripts/desk
 ./scripts/desktop-sync.sh import   # repo -> system, backs up the old files to ~/.cache first
 ```
 
-Covered: KDE colors/theme, KWin, panels and widgets, shortcuts, input, lock screen, power
-management, Dolphin/Konsole/Spectacle, color schemes, Konsole profiles, and Noctalia's
-`settings.toml` (bar, theme, plugins, wallpaper, desktop widgets), and EasyEffects' effects and
-presets (`easyeffects/`: mic high-pass + noise reduction against the 50 Hz hum). Not covered on purpose: downloaded themes,
-monitor arrangement (machine-specific), KWallet.
+Covered: Noctalia's `settings.toml` (bar, theme, plugins, wallpaper, desktop widgets, lock
+screen), the Qt app theming (`kdeglobals`: color scheme, fonts, icons, Kvantum style, kitty as
+terminal; the Crimson Orbit Kvantum theme; color schemes; cursor theme; Dolphin), and
+EasyEffects' effects and presets (`easyeffects/`: mic high-pass + noise reduction against the
+50 Hz hum). Not covered on purpose: monitor arrangement (machine-specific), KWallet.
 
 ## Keybinds
 
@@ -302,9 +323,9 @@ unmute / mute again (a small speaker next to the icon shows the state).
 
 ## Autostart
 
-**Both sessions (Hyprland and Plasma)**: systemd user services from `systemd/`, enabled by the
-install script. Plasma starts them through `graphical-session.target`; plain Hyprland gets the
-same through `hyprland-session.target`, which `conf/autostart.lua` starts.
+**systemd user services** from `systemd/`, enabled by the install script. They hang off
+`graphical-session.target`, which plain Hyprland doesn't start by itself; `conf/autostart.lua`
+starts it through `hyprland-session.target`.
 
 | Service | What |
 |---|---|
@@ -317,16 +338,15 @@ The unit files are stow symlinks, which systemd treats as "linked" units: `syste
 disable` (and `reenable`) deletes the symlink itself. Use `enable` / `stop` only; if one is
 gone, `stow --restow systemd` brings it back.
 
-**Hyprland only**: `conf/autostart.lua`:
+**`conf/autostart.lua`**:
 
 1. Focus the main monitor (MSI), so the following apps open there
 2. `pam_kwallet_init`: unlock KWallet with the login password
-3. Noctalia
+3. Noctalia (also the polkit agent for password prompts: Settings → Security → Polkit Agent)
 4. Start `hyprland-session.target` (the user services above)
 5. `xwayland-primary.sh HDMI-A-2`, then Steam silently with Bongo Cat
 6. kitty
-7. `hyprpolkitagent`
-8. `minimized-windows.sh`
+7. `minimized-windows.sh`
 
 ## Notes
 
@@ -341,7 +361,7 @@ gone, `stow --restow systemd` brings it back.
   this repo; the install script prints the steps. Keep a backup of `/var/lib/sbctl` elsewhere.
 - **Headset mute**: the Corsair HS80 MAX only reports its flip-to-mute boom in its own HID
   data (iCUE turns that into a mute on Windows). `hypr/.../scripts/hs80-micmute.py` (user
-  service `hs80-micmute.service`, both sessions) reads it and mutes / unmutes the mic in
+  service `hs80-micmute.service`) reads it and mutes / unmutes the mic in
   PipeWire, including EasyEffects' processed mic. Needs
   `system/etc/udev/rules.d/70-corsair-hs80.rules` (read access to the receiver), applied by `install.sh --system`. `hs80-micmute.py --debug` prints the raw reports.
 - **Keyboard**: the ROCCAT Vulcan AIMO's extra `-1` interface is disabled in `conf/input.lua`,
@@ -364,5 +384,5 @@ gone, `stow --restow systemd` brings it back.
 
 [MIT](LICENSE). Files from other projects keep their own licenses: the wallpaper, the kitty
 config (based on [ML4W dotfiles](https://github.com/mylinuxforwork/dotfiles)), the fastfetch
-config ([harilvfs/fastfetch](https://github.com/harilvfs/fastfetch), MIT) and downloaded
-color schemes (WhiteSur).
+config ([harilvfs/fastfetch](https://github.com/harilvfs/fastfetch), MIT), the downloaded
+color schemes (Crimson Orbit, WhiteSur) and the Crimson Orbit Kvantum theme.

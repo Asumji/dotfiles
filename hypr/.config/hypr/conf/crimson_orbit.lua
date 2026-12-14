@@ -101,5 +101,6 @@ hl.window_rule({
 })
 
 ---- Qt apps follow the Crimson Orbit colors ----
--- Makes Dolphin, Konsole, Spectacle etc. use your KDE color scheme inside Hyprland too.
+-- Dolphin and other Qt apps read the color scheme, Kvantum style and icons from kdeglobals
+-- (no Plasma needed, only plasma-integration; kept in the dotfiles under kde/).
 hl.env("QT_QPA_PLATFORMTHEME", "kde")

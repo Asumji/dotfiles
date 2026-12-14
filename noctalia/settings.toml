@@ -42,11 +42,7 @@ show_week_numbers = true
 
 [desktop_widgets]
 schema_version = 2
-widget_order = [
-    "desktop-widget-0000000000000001",
-    "desktop-widget-0000000000000002",
-    "desktop-widget-0000000000000003"
-]
+widget_order = [ "desktop-widget-0000000000000001", "desktop-widget-0000000000000002", "desktop-widget-0000000000000003" ]
 
     [desktop_widgets.grid]
     cell_size = 16
@@ -221,6 +217,7 @@ enabled = [ "noctalia/screen_recorder", "asumji/minimized-windows" ]
 [shell]
 button_borders = false
 card_borders = false
+polkit_agent = true
 settings_window_translucent = true
 
     [shell.panel]
