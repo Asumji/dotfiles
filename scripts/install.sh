@@ -26,7 +26,7 @@ BACKUP="$HOME/.cache/dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
 # ---------------------------------------------------------------- what gets installed
 
 # Stow packages, each mirrors $HOME
-STOW_PACKAGES=(hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tuxblox)
+STOW_PACKAGES=(hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tuxblox cursors)
 
 # systemd user services from the systemd/ package (started with every Hyprland session)
 USER_SERVICES=(easyeffects.service hs80-micmute.service steam-silent-shortcuts.service)
@@ -40,6 +40,8 @@ PARENT_DIRS=(
     "$HOME/Pictures"
     "$HOME/.local/share/noctalia/plugins"
     "$HOME/.local/bin"
+    "$HOME/.local/share/icons"
+    "$HOME/.icons"
     "$HOME/.config/systemd/user"
 )
 
@@ -412,6 +414,7 @@ if $do_import; then
                 run gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark
                 run gsettings set org.gnome.desktop.interface color-scheme prefer-dark
                 run gsettings set org.gnome.desktop.interface icon-theme breeze-dark
+                run gsettings set org.gnome.desktop.interface cursor-theme CrimsonOrbit
             fi
             # Folders opened by apps (xdg-open) go to Dolphin, not kitty
             command -v xdg-mime >/dev/null && run xdg-mime default org.kde.dolphin.desktop inode/directory

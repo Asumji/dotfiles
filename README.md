@@ -13,6 +13,7 @@ three monitors.
 | Hyprland | Lua config split into modules, Crimson Orbit theme (subtle rotating crimson border and glow, glass blur, springy animations), 3-monitor layout, virtual desktops, smart gaps (a lone window fills its screen), window moves across screens, minimize to a hidden drawer |
 | Noctalia | Glass look (see-through blurred bar with translucent widget pills, glass panels), bar always on the main monitor and auto-hidden on the side monitors, desktop widgets, launcher, notifications, lock screen, wallpaper; plugins for screen recording and a custom "Minimized Windows" taskbar |
 | Login screen | greetd + Noctalia Greeter: same wallpaper, colors and monitor layout as the shell; unlocks KWallet with the login password |
+| Cursor | Crimson Orbit: near-black glass cursors with a faint crimson edge (`cursors/`, built by `scripts/build-cursors.py`), used by Hyprland, GTK, Qt and XWayland |
 | App theming | Qt apps (Dolphin & co.) in Crimson Orbit through qt6ct + Kvantum, GTK apps dark with adw-gtk3; no Plasma involved (copied, see [Noctalia, app theming and EasyEffects](#noctalia-app-theming-and-easyeffects-copied-not-linked)) |
 | kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes |
 | Neovim | Minimal `init.lua`: 4-wide indentation with spaces |
@@ -34,7 +35,8 @@ dotfiles/
 ├── zsh/                stow package -> ~/.zshrc, ~/.p10k.zsh
 ├── fastfetch/          stow package -> ~/.config/fastfetch/config.jsonc
 ├── helium/             stow package -> ~/.config/helium-browser-flags.conf (KWallet as keyring)
-├── systemd/            stow package -> ~/.config/systemd/user: services for both sessions (see Autostart)
+├── systemd/            stow package -> ~/.config/systemd/user: background services (see Autostart)
+├── cursors/            stow package -> ~/.local/share/icons/CrimsonOrbit (cursor theme), ~/.icons/default
 ├── tuxblox/            stow package -> ~/.local/bin/tuxblox-mapwindows
 ├── wallpapers/         stow package -> ~/Pictures/Wallpapers
 ├── noctalia-plugins/   stow package -> ~/.local/share/noctalia/plugins/minimized-windows
@@ -46,6 +48,7 @@ dotfiles/
 ├── scripts/
 │   ├── install.sh      installs everything (packages, links, plugins, settings, system)
 │   ├── keybinds.sh     lists every Hyprland shortcut and what it runs (alias: shortcuts)
+│   ├── build-cursors.py rebuilds the cursor theme in cursors/ (needs librsvg)
 │   └── desktop-sync.sh export/import for Qt app theming + Noctalia + EasyEffects
 └── LICENSE
 ```
@@ -205,9 +208,9 @@ Running it again is safe.
 
 ```bash
 # Create the parent folders first, so stow links only these folders and not their parents
-mkdir -p ~/.config/nvim ~/.config/fastfetch ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin ~/.config/systemd/user
+mkdir -p ~/.config/nvim ~/.config/fastfetch ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin ~/.config/systemd/user ~/.local/share/icons ~/.icons
 
-stow hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tuxblox
+stow hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tuxblox cursors
 systemctl --user enable easyeffects.service hs80-micmute.service steam-silent-shortcuts.service
 chmod +x hypr/.config/hypr/scripts/*.sh hypr/.config/hypr/scripts/*.py scripts/*.sh tuxblox/.local/bin/*
 
