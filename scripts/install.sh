@@ -376,7 +376,7 @@ if $do_import; then
 
         plan "Copy the repo's settings into place (desktop-sync.sh import): app theming (qt6ct, Kvantum,"
         printf '    Dolphin colors, GTK dark theme), Noctalia (bar, plugins, theme, desktop widgets), EasyEffects (effects, presets)\n'
-        plan "Tell GTK 4 / portal apps to use the dark theme (gsettings)"
+        plan "Tell GTK 4 / portal apps to use the dark theme (gsettings), open folders in Dolphin"
         plan "Back up your current files to ~/.cache/desktop-config-backup-<date> first"
         (( ${#running[@]} )) && plan "Stop ${running[*]} while copying, then start them again"
         if (( ${#differ[@]} )); then
@@ -413,6 +413,8 @@ if $do_import; then
                 run gsettings set org.gnome.desktop.interface color-scheme prefer-dark
                 run gsettings set org.gnome.desktop.interface icon-theme breeze-dark
             fi
+            # Folders opened by apps (xdg-open) go to Dolphin, not kitty
+            command -v xdg-mime >/dev/null && run xdg-mime default org.kde.dolphin.desktop inode/directory
             ok "Settings imported"
         fi
     fi

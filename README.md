@@ -99,7 +99,8 @@ sudo pacman -S --needed qt6ct kvantum breeze-icons adw-gtk-theme kimageformats
 style with the Crimson Orbit theme, Breeze Dark icons and Inter. KDE apps like Dolphin also
 read their colors and "kitty as terminal" from `kdeglobals`. GTK apps use `adw-gtk3-dark`
 (install.sh also sets it with `gsettings` for GTK 4 and portal apps). `kimageformats`: more
-image previews in Dolphin.
+image previews in Dolphin. install.sh also makes Dolphin the default for folders
+(`xdg-mime default org.kde.dolphin.desktop inode/directory`); without it apps open folders in kitty.
 
 **Login screen** (installed and switched to by `install.sh --system`)
 
