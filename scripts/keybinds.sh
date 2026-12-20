@@ -6,7 +6,8 @@
 #
 # Source of truth is the running Hyprland (hyprctl binds -j), so binds created in loops
 # (workspaces) show up too. Descriptions come from the "-- comment" at the end of each
-# hl.bind(...) line in conf/binds.lua.
+# hl.bind(...) line in conf/binds.lua; sections and their order come from the
+# "---- Name ----" lines there.
 # Needs: jq, a running Hyprland.
 
 set -uo pipefail
@@ -44,19 +45,35 @@ normalize() {   # "SUPER + shift+m" -> "SUPER+SHIFT+M" (mods in a fixed order)
     sorted=$(printf '%s\n' $mods | sort | sed 's/^[0-9]//' | tr '\n' '+')
     printf '%s%s' "$sorted" "$key"
 }
+# ---- sections ("---- Name ----"), their order and each bind's position from binds.lua
+declare -A bsec bord sec_idx
+sections=()
+num_sec="" num_ord=0          # where the number-key loop sits (its binds have no fixed keys)
 if [[ -f "$binds_lua" ]]; then
     main_mod=$(sed -n 's/^local mainMod *= *"\([^"]*\)".*/\1/p' "$binds_lua" | head -1)
+    section="Other" lineno=0
     while IFS= read -r line; do
-        [[ "$line" == *"--"* ]] || continue
-        comment="${line##*-- }"
+        lineno=$((lineno + 1))
+        if [[ "$line" =~ ^----[[:space:]]+(.+[^[:space:]])[[:space:]]+----[[:space:]]*$ ]]; then
+            section="${BASH_REMATCH[1]}"
+            [[ -n "${sec_idx[$section]:-}" ]] || { sec_idx[$section]=${#sections[@]}; sections+=("$section"); }
+            continue
+        fi
+        [[ "$line" =~ ^[[:space:]]*hl\.bind\( ]] || continue
         expr="${line#*hl.bind(}"
         expr="${expr%%,*}"                              # first argument: the key expression
         expr="${expr//mainMod ../${main_mod:-SUPER} +}"
         expr="${expr//\"/}"
         expr="${expr//../}"
-        [[ "$expr" == *'$'* || "$expr" == *"tostring"* ]] && continue   # computed in a loop
-        desc["$(normalize "$expr")"]="$comment"
-    done < <(grep -E '^[[:space:]]*hl\.bind\(' "$binds_lua")
+        if [[ "$expr" == *'$'* || "$expr" == *" k"* || "$expr" == *"tostring"* ]]; then   # made in a loop
+            [[ -n "$num_sec" ]] || { num_sec="$section"; num_ord=$lineno; }
+            continue
+        fi
+        norm=$(normalize "$expr")
+        bsec[$norm]="$section"
+        bord[$norm]=$lineno
+        [[ "$line" == *"-- "* ]] && desc[$norm]="${line##*-- }"
+    done < "$binds_lua"
 fi
 
 # ---- one line per bind: section, mods, key, action, description (separated by \x1f, since
@@ -72,8 +89,8 @@ rows=$(jq -r '
         if (.submap // "") != "" then "Submap: \(.submap)"
         elif .mouse or (.key | test("^mouse")) then "Mouse"
         elif (.key | test("^XF86|Print"; "i")) then "Media & screenshots"
-        elif (.key | test("^[0-9]$")) then "Workspaces"
-        else "Keyboard" end;
+        elif (.key | test("^[0-9]$")) then "Numbers"
+        else "Other" end;
     def action:
         if .dispatcher == "exec" then .arg
         elif (.dispatcher | test("lua"; "i")) or .dispatcher == "" then "(Lua function)"
@@ -92,7 +109,12 @@ pretty_key() {   # mouse codes and scroll names in words
 
 cols=$(tput cols 2>/dev/null || echo 120)
 key_w=30
+# description column: as wide as the longest description (max 60), the command gets the rest
+num_go="Go to desktop 1-10 (0 = desktop 10)"
+num_move="Move window to desktop 1-10 (Bongo Cat: to screen N)"
 desc_w=34
+for d in "${desc[@]}" "$num_go" "$num_move"; do (( ${#d} > desc_w )) && desc_w=${#d}; done
+(( desc_w > 60 )) && desc_w=60
 cmd_w=$(( cols - key_w - desc_w - 8 ))
 (( cmd_w < 20 )) && cmd_w=20
 
@@ -102,20 +124,45 @@ printf '  │  %s✦  Hyprland keybinds%s%s                │\n' "$B$C2" "$R" "
 printf '  ╰──────────────────────────────────────╯%s\n' "$R"
 [[ -n "$filter" ]] && printf '  %sfilter:%s %s\n' "$D" "$R" "$filter"
 
-current="" shown=0
+# ---- give every bind its section and position, then sort by them
+declare -A num_seen
+lines=()
 while IFS=$'\x1f' read -r section mods key action hdesc; do
     norm=$(normalize "${mods:+$mods+}$key")
     description="${hdesc:-${desc[$norm]:-}}"
-    if [[ -z "$description" && "$section" == "Workspaces" ]]; then
+    order=99999
+    if [[ -n "${bsec[$norm]:-}" ]]; then
+        section="${bsec[$norm]}" order=${bord[$norm]}
+    elif [[ "$section" == "Numbers" && -n "$num_sec" ]]; then
+        section="$num_sec" order=$num_ord
+    fi
+    # The number keys (one bind per desktop, made in a loop) are shown as one line per modifier
+    if [[ "$key" =~ ^[0-9]$ ]]; then
+        [[ -n "${num_seen[$mods]:-}" ]] && continue
+        num_seen[$mods]=1
+        key="0-9"
         case "$mods" in
-            SUPER)       description="Go to workspace $key" ;;
-            SUPER+SHIFT) description="Move window to workspace $key" ;;
+            SUPER)
+                action="${action% [0-9]*} <1-10>"
+                description="$num_go" ;;
+            SUPER+SHIFT)
+                action='~/.config/hypr/scripts/desktop.sh move <1-10>'
+                description="$num_move" ;;
         esac
     fi
     if [[ -n "$filter" ]]; then
-        haystack="${mods} ${key} ${action} ${description}"
+        haystack="${section} ${mods} ${key} ${action} ${description}"
         [[ "${haystack,,}" == *"${filter,,}"* ]] || continue
     fi
+    [[ -n "${sec_idx[$section]:-}" ]] || { sec_idx[$section]=${#sections[@]}; sections+=("$section"); }
+    [[ "$mods" == "SUPER+SHIFT" && "$key" == "0-9" ]] && order=$((order + 1))   # go before move
+    printf -v sortkey '%03d %05d' "${sec_idx[$section]}" "$order"
+    lines+=("$sortkey"$'\x1f'"$section"$'\x1f'"$mods"$'\x1f'"$key"$'\x1f'"$action"$'\x1f'"$description")
+done <<< "$rows"
+
+current="" shown=0
+while IFS=$'\x1f' read -r _ section mods key action description; do
+    [[ -n "$section" ]] || continue
     if [[ "$section" != "$current" ]]; then
         current="$section"
         title=" $section "
@@ -126,11 +173,13 @@ while IFS=$'\x1f' read -r section mods key action hdesc; do
     combo_plain="${mods:+${mods//+/ + } + }$(pretty_key "$key")"
     combo="${mods:+$C${mods//+/ + }$R$D + $R}$K$(pretty_key "$key")$R"
     printf -v pad_k '%*s' $(( key_w - ${#combo_plain} > 1 ? key_w - ${#combo_plain} : 1 )) ''
+    # columns: keys → description, then the command it runs (dimmed, cut to fit)
+    text="${description:0:desc_w}"
+    printf -v pad_d '%*s' $(( desc_w - ${#text} + 2 )) ''
     cmd="$action"
     (( ${#cmd} > cmd_w )) && cmd="${cmd:0:cmd_w-1}…"
-    printf -v pad_c '%*s' $(( cmd_w - ${#cmd} + 2 > 2 ? cmd_w - ${#cmd} + 2 : 2 )) ''
-    printf '  %s%s%s→%s %s%s%s%s%s\n' "$combo" "$pad_k" "$C2" "$R" "$CMD$cmd$R" "$pad_c" "$D" "${description:0:desc_w}" "$R"
+    printf '  %s%s%s→%s %s%s%s%s\n' "$combo" "$pad_k" "$C2" "$R" "$text" "$pad_d" "$D$CMD$cmd" "$R"
     shown=$((shown + 1))
-done < <(sort -t$'\x1f' -k1,1 -k2,2 -k3,3 <<< "$rows")
+done < <(printf '%s\n' "${lines[@]}" | sort -s -t$'\x1f' -k1,1)
 
 printf '\n  %s%d keybinds%s\n\n' "$D" "$shown" "$R"
