@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Corsair HS80 MAX: turn the flip-to-mute boom into a real microphone mute.
+"""Corsair HS80 MAX: make the headset's iCUE-only controls work without iCUE.
 
-Without iCUE the headset only reports the flip in its own HID data, so Linux never
-mutes anything. This listens to the headset's receiver and mutes / unmutes the
-microphone in PipeWire: the headset's own source and the default source (EasyEffects'
-processed mic when it runs), so recordings, voice chat and Noctalia all see it.
+Without iCUE the headset only reports these in its own HID data, so Linux never acts on
+them. This listens to the headset's receiver and
+- flip-to-mute boom: mutes / unmutes the microphone in PipeWire (the headset's own source
+  and the default source, EasyEffects' processed mic when it runs), so recordings, voice
+  chat and Noctalia all see it
+- pressing the volume wheel (iCUE's profile switch): play / pause the current media,
+  on release, through Noctalia like the media key
 
     hs80-micmute.py           run (started by Hyprland's autostart)
     hs80-micmute.py --debug   also print every report, to see what the headset sends
@@ -20,6 +23,9 @@ import time
 
 VENDOR, PRODUCT = "1B1C", "0A97"      # Corsair HS80 MAX wireless receiver
 MUTE_PREFIX = bytes.fromhex("030101a600")  # boom report; the next byte is 1 = up (muted), 0 = down
+WHEEL_PRESS = bytes.fromhex("03010201")    # volume wheel pressed down (rest of the report is zeros)
+WHEEL_RELEASE = bytes.fromhex("030102")    # ... and released (all zeros after it)
+PLAY_PAUSE = ["noctalia", "msg", "media", "toggle"]
 SOURCE_MATCH = ("hs80", "corsair")    # find the headset's mic among the PipeWire sources
 DEBUG = "--debug" in sys.argv
 
@@ -57,6 +63,11 @@ def set_mute(muted):
     log("mic", "muted" if muted else "unmuted", "(" + ", ".join(targets) + ")")
 
 
+def play_pause():
+    subprocess.run(PLAY_PAUSE, capture_output=True)
+    log("wheel pressed: play / pause")
+
+
 def listen():
     nodes = find_hidraw()
     if not nodes:
@@ -72,6 +83,7 @@ def listen():
     if not files:
         return False
     log("listening on", ", ".join(f.name for f in files))
+    wheel_down = False                # only a release that follows a press counts
     try:
         while True:
             ready, _, _ = select.select(files, [], [])
@@ -81,8 +93,14 @@ def listen():
                     return True
                 if DEBUG:
                     log(f.name, data.rstrip(b"\0").hex(" "))
+                report = data.rstrip(b"\0")
                 if data.startswith(MUTE_PREFIX) and len(data) > len(MUTE_PREFIX):
                     set_mute(data[len(MUTE_PREFIX)] == 1)
+                elif report == WHEEL_PRESS:
+                    wheel_down = True
+                elif report == WHEEL_RELEASE and wheel_down:
+                    wheel_down = False
+                    play_pause()
     except OSError:                   # receiver unplugged
         return True
     finally:

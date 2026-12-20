@@ -70,7 +70,7 @@ dotfiles/
 | `restore-window.sh` | Restores a minimized window to the screen it was minimized on and focuses it |
 | `desktop.sh` | Virtual desktops: switches all monitors together (new / next / prev / go N / move N); `list` shows all desktops and their windows (alias `desktops`); `reset` moves every window back to desktop 1 |
 | `recording-trim.sh` | Post-save script of Noctalia's screen recorder: cuts the first 1.5 s (gpu-screen-recorder's audio stutters while starting), re-encoded on the GPU; replays untouched, log in `~/.cache/recording-trim.log` |
-| `hs80-micmute.py` | Background helper: flipping the Corsair HS80 MAX mic up/down mutes/unmutes it in PipeWire (see Notes) |
+| `hs80-micmute.py` | Background helper for the Corsair HS80 MAX: flipping the mic up/down mutes/unmutes it in PipeWire, pressing the volume wheel plays/pauses media (see Notes) |
 | `minimized-windows.sh` | Background helper: mutes minimized windows, deletes their snapshots on restore/close/logout, cleans leftovers at login |
 | `bongocat-fit.sh` | Stretches the Bongo Cat window over a monitor (by name or left-to-right number) |
 | `xwayland-primary.sh` | Makes a monitor the XWayland primary (X11 games open there; fixes Bongo Cat's monitor list) |
@@ -333,7 +333,7 @@ starts it through `hyprland-session.target`.
 | Service | What |
 |---|---|
 | `easyeffects.service` | EasyEffects in the background (`--hide-window`) |
-| `hs80-micmute.service` | Corsair HS80 MAX flip-to-mute (`hs80-micmute.py`) |
+| `hs80-micmute.service` | Corsair HS80 MAX flip-to-mute and volume-wheel play/pause (`hs80-micmute.py`) |
 | `steam-silent-shortcuts.service` | Adds `-silent` to Steam's game shortcuts |
 
 Check them with `systemctl --user status <name>`, logs with `journalctl --user -u <name>`.
@@ -362,10 +362,11 @@ gone, `stow --restow systemd` brings it back.
   this board doesn't wake from S3 under Linux.
 - **Secure Boot** is set up with `sbctl` (own keys + Microsoft's). The keys are never part of
   this repo; the install script prints the steps. Keep a backup of `/var/lib/sbctl` elsewhere.
-- **Headset mute**: the Corsair HS80 MAX only reports its flip-to-mute boom in its own HID
-  data (iCUE turns that into a mute on Windows). `hypr/.../scripts/hs80-micmute.py` (user
-  service `hs80-micmute.service`) reads it and mutes / unmutes the mic in
-  PipeWire, including EasyEffects' processed mic. Needs
+- **Headset controls**: the Corsair HS80 MAX only reports its flip-to-mute boom and the press
+  on its volume wheel (iCUE's profile switch) in its own HID data. `hypr/.../scripts/hs80-micmute.py`
+  (user service `hs80-micmute.service`) reads them: the boom mutes / unmutes the mic in
+  PipeWire, including EasyEffects' processed mic, and releasing a wheel press plays / pauses
+  media (`noctalia msg media toggle`). Needs
   `system/etc/udev/rules.d/70-corsair-hs80.rules` (read access to the receiver), applied by `install.sh --system`. `hs80-micmute.py --debug` prints the raw reports.
 - **Keyboard**: the ROCCAT Vulcan AIMO's extra `-1` interface is disabled in `conf/input.lua`,
   it could get a stuck Caps Lock of its own.

@@ -13,7 +13,7 @@ old file and only then copies it into place.
 | `etc/timeshift/timeshift.json` | Timeshift: daily + boot snapshots (keep 5 / 3), home folder excluded |
 | `etc/greetd/config.toml` | Login screen: greetd starts the Noctalia Greeter, with the user preselected |
 | `etc/pam.d/greetd` | greetd's PAM file plus `pam_kwallet5`, so the login password unlocks KWallet |
-| `etc/udev/rules.d/70-corsair-hs80.rules` | Lets the logged-in user read the Corsair HS80 MAX receiver, so `hs80-micmute.py` can turn the flip-up boom into a real mic mute |
+| `etc/udev/rules.d/70-corsair-hs80.rules` | Lets the logged-in user read the Corsair HS80 MAX receiver, so `hs80-micmute.py` can turn the flip-up boom into a real mic mute and the volume-wheel press into play / pause |
 
 Placeholders filled in by the install script for the machine it runs on:
 

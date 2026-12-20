@@ -1,5 +1,5 @@
 [Unit]
-Description=Corsair HS80 MAX: flip-to-mute boom mutes the microphone in PipeWire
+Description=Corsair HS80 MAX: flip-to-mute boom mutes the mic, pressing the volume wheel plays / pauses media
 # Runs with the Hyprland session. Needs read access to the receiver:
 # system/etc/udev/rules.d/70-corsair-hs80.rules
 After=graphical-session.target pipewire-pulse.service
