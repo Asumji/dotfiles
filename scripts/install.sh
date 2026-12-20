@@ -47,9 +47,9 @@ PACMAN_PACKAGES=(
     # core
     hyprland noctalia kitty neovim zsh zsh-theme-powerlevel10k fastfetch git stow base-devel
     xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
-    # Qt/KDE apps (Dolphin) in Crimson Orbit without Plasma: KDE platform theme, Kvantum,
-    # Breeze icons + GTK theme, more image formats in Dolphin
-    plasma-integration kvantum breeze breeze-icons breeze-gtk kimageformats
+    # App theming (Crimson Orbit): qt6ct + Kvantum for Qt apps, Breeze icons, adw-gtk3 for GTK
+    # apps, more image formats in Dolphin
+    qt6ct kvantum breeze-icons adw-gtk-theme kimageformats
     # used by the scripts
     jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo python
     # Noctalia screen recorder plugin (ffmpeg: recording-trim.sh)
@@ -75,7 +75,12 @@ AUR_PACKAGES=(helium-browser-bin ttf-meslo-nerd-font-powerlevel10k openlinkhub g
 SERVICES_NOW=(NetworkManager bluetooth cups avahi-daemon cronie ufw fstrim.timer systemd-timesyncd systemd-boot-update openlinkhub tailscaled)
 SERVICES_ENABLE=(nvidia-suspend nvidia-resume nvidia-hibernate)   # only take effect on sleep
 
-UWSM_SESSION="usr/share/wayland-sessions/hyprland-uwsm.desktop"
+# Login entries hidden from the login screen (only plain Hyprland stays). NoExtract in
+# /etc/pacman.conf keeps package updates from bringing them back.
+HIDDEN_SESSIONS=(
+    usr/share/wayland-sessions/hyprland-uwsm.desktop
+    usr/share/wayland-sessions/plasma.desktop
+)
 
 # ---------------------------------------------------------------- options
 
@@ -350,14 +355,14 @@ if $do_import; then
     if needs plugins; then
         # Which of the current settings differ from the repo's copies?
         differ=()
-        for f in "$DOTFILES"/kde/config/*; do
-            [[ -e "$f" && -e "$HOME/.config/${f##*/}" ]] || continue
-            diff -rq "$f" "$HOME/.config/${f##*/}" >/dev/null 2>&1 || differ+=("~/.config/${f##*/}")
-        done
-        for d in "$DOTFILES"/kde/local-share/*; do
-            [[ -e "$d" && -e "$HOME/.local/share/${d##*/}" ]] || continue
-            diff -rq "$d" "$HOME/.local/share/${d##*/}" >/dev/null 2>&1 || differ+=("~/.local/share/${d##*/}")
-        done
+        while IFS= read -r -d '' f; do
+            rel=${f#"$DOTFILES/apptheme/config/"}
+            [[ -e "$HOME/.config/$rel" ]] && ! cmp -s "$f" "$HOME/.config/$rel" && differ+=("~/.config/$rel")
+        done < <(find "$DOTFILES/apptheme/config" -type f -print0 2>/dev/null)
+        while IFS= read -r -d '' f; do
+            rel=${f#"$DOTFILES/apptheme/local-share/"}
+            [[ -e "$HOME/.local/share/$rel" ]] && ! cmp -s "$f" "$HOME/.local/share/$rel" && differ+=("~/.local/share/$rel")
+        done < <(find "$DOTFILES/apptheme/local-share" -type f -print0 2>/dev/null)
         live_noctalia="$HOME/.local/state/noctalia/settings.toml"
         [[ -e "$live_noctalia" && -e "$noctalia_settings" ]] && ! cmp -s "$live_noctalia" "$noctalia_settings" &&
             differ+=("~/.local/state/noctalia/settings.toml")
@@ -369,8 +374,9 @@ if $do_import; then
         pgrep -x noctalia >/dev/null && running+=(Noctalia)
         pgrep -x easyeffects >/dev/null && running+=(EasyEffects)
 
-        plan "Copy the repo's settings into place (desktop-sync.sh import): Qt/KDE apps (Crimson Orbit"
-        printf '    colors, Kvantum, Dolphin), Noctalia (bar, plugins, theme, desktop widgets), EasyEffects (effects, presets)\n'
+        plan "Copy the repo's settings into place (desktop-sync.sh import): app theming (qt6ct, Kvantum,"
+        printf '    Dolphin colors, GTK dark theme), Noctalia (bar, plugins, theme, desktop widgets), EasyEffects (effects, presets)\n'
+        plan "Tell GTK 4 / portal apps to use the dark theme (gsettings)"
         plan "Back up your current files to ~/.cache/desktop-config-backup-<date> first"
         (( ${#running[@]} )) && plan "Stop ${running[*]} while copying, then start them again"
         if (( ${#differ[@]} )); then
@@ -401,6 +407,11 @@ if $do_import; then
             done
             if [[ " ${running[*]} " != *" Noctalia "* && -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
                 run setsid -f noctalia
+            fi
+            if command -v gsettings >/dev/null; then
+                run gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark
+                run gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+                run gsettings set org.gnome.desktop.interface icon-theme breeze-dark
             fi
             ok "Settings imported"
         fi
@@ -460,8 +471,10 @@ if $do_system; then
     greeter_setup=false
     command -v noctalia-greeter-apply-appearance >/dev/null &&
         ! sudo test -f /var/lib/noctalia-greeter/greeter.toml && greeter_setup=true
-    uwsm_shown=true
-    grep -q "$UWSM_SESSION" /etc/pacman.conf 2>/dev/null && uwsm_shown=false
+    sessions_shown=()
+    for s in "${HIDDEN_SESSIONS[@]}"; do
+        grep -q "^NoExtract.*$s" /etc/pacman.conf 2>/dev/null || sessions_shown+=("$s")
+    done
     win_entry=false
     sudo test -f /boot/loader/entries/windows.conf || { [[ -f /usr/share/edk2-shell/x64/Shell.efi ]] && win_entry=true; }
 
@@ -479,7 +492,7 @@ if $do_system; then
     $greeter_setup && plan "Set up Noctalia Greeter (noctalia-greeter-apply-appearance --setup-system)" && changes=$((changes + 1))
     $dm_switch && plan "Login screen: ${dm_now:-none} -> greetd + Noctalia Greeter, from the next boot (asks again)" && changes=$((changes + 1))
     $ufw_off && plan "Turn on the firewall (ufw: block incoming, allow outgoing; asks again)" && changes=$((changes + 1))
-    $uwsm_shown && plan "Hide the \"Hyprland (uwsm-managed)\" login entry (asks again)" && changes=$((changes + 1))
+    ((${#sessions_shown[@]})) && plan "Hide extra login entries (uwsm Hyprland, Plasma): ${sessions_shown[*]##*/} (asks again)" && changes=$((changes + 1))
     $win_entry && plan "Offer a Windows entry for systemd-boot (asks for the EFI shell name)" && changes=$((changes + 1))
     plan "Check the Timeshift schedule"
 
@@ -568,11 +581,13 @@ if $do_system; then
             todo "After the first login: noctalia msg greeter-sync (copies wallpaper, colors and monitor layout to the login screen)"
         fi
 
-        # ---- hide the "Hyprland (uwsm-managed)" login entry
-        if $uwsm_shown && confirm "Hide the extra \"Hyprland (uwsm-managed)\" entry on the login screen?"; then
-            run sudo sed -i "/^\[options\]/a NoExtract = $UWSM_SESSION" /etc/pacman.conf
-            run sudo rm -f "/$UWSM_SESSION"
-            ok "Hidden (pacman won't bring it back on updates)"
+        # ---- hide the extra login entries (only plain Hyprland stays)
+        if ((${#sessions_shown[@]})) && confirm "Hide the extra login entries (${sessions_shown[*]##*/})?"; then
+            for s in "${sessions_shown[@]}"; do
+                run sudo sed -i "/^\[options\]/a NoExtract = $s" /etc/pacman.conf
+                run sudo rm -f "/$s"
+            done
+            ok "Hidden (pacman won't bring them back on updates)"
         fi
 
         # ---- Windows entry in systemd-boot (Windows on its own disk, started via the EFI shell)

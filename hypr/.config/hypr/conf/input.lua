@@ -8,8 +8,8 @@ hl.config({
 
         follow_mouse = 1,
 
-        sensitivity = -0.3, -- -1.0 - 1.0, 0 means no modification. Matches Plasma's PointerAcceleration=-0.3
-        accel_profile = "flat", -- matches Plasma's PointerAccelerationProfile=1 (flat)
+        sensitivity = -0.3, -- -1.0 - 1.0, 0 means no modification
+        accel_profile = "flat", -- flat: no mouse acceleration
 
         touchpad = {
             natural_scroll = false,

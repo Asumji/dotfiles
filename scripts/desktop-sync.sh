@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Desktop config sync for ~/dotfiles: Qt/KDE app theming, Noctalia and EasyEffects
+# Desktop config sync for ~/dotfiles: Qt/GTK app theming, Noctalia and EasyEffects
 #
 # These apps rewrite their config files whenever you change a setting, which
 # can replace symlinks with plain files. So instead of stowing them, this
@@ -17,13 +17,15 @@ DOTFILES="${DOTFILES:-$HOME/dotfiles}"
 
 # Each entry: "source folder|path inside it|folder in the repo"
 ITEMS=(
-    # ---- Qt / KDE apps (Dolphin etc.) in Hyprland: QT_QPA_PLATFORMTHEME=kde reads these ----
-    "$HOME/.config|kdeglobals|kde/config"                              # color scheme, fonts, icons, Kvantum style, kitty as terminal
-    "$HOME/.config|kcminputrc|kde/config"                              # cursor theme for KDE apps
-    "$HOME/.config|dolphinrc|kde/config"                               # Dolphin
-    "$HOME/.config/Kvantum|kvantum.kvconfig|kde/config/Kvantum"        # selected Kvantum theme
-    "$HOME/.config/Kvantum|CrimsonOrbit|kde/config/Kvantum"            # Crimson Orbit Kvantum theme
-    "$HOME/.local/share|color-schemes|kde/local-share"                 # Crimson Orbit and other color schemes
+    # ---- App theming (Crimson Orbit): Qt apps via qt6ct + Kvantum, KDE apps, GTK apps ----
+    "$HOME/.config|qt6ct|apptheme/config"                                         # Qt style (Kvantum), icons, fonts
+    "$HOME/.config/Kvantum|kvantum.kvconfig|apptheme/config/Kvantum"              # selected Kvantum theme
+    "$HOME/.config/Kvantum|CrimsonOrbit|apptheme/config/Kvantum"                  # Crimson Orbit Kvantum theme
+    "$HOME/.config|kdeglobals|apptheme/config"                                    # KDE apps: colors, fonts, kitty as terminal
+    "$HOME/.config|dolphinrc|apptheme/config"                                     # Dolphin
+    "$HOME/.local/share/color-schemes|CrimsonOrbit.colors|apptheme/local-share/color-schemes"   # Crimson Orbit colors
+    "$HOME/.config/gtk-3.0|settings.ini|apptheme/config/gtk-3.0"                  # GTK 3: adw-gtk3-dark, icons, font
+    "$HOME/.config/gtk-4.0|settings.ini|apptheme/config/gtk-4.0"                  # GTK 4: dark, icons, font
 
     # ---- Noctalia: ~/.local/state/noctalia ----
     "$HOME/.local/state/noctalia|settings.toml|noctalia"               # everything from Noctalia's Settings window

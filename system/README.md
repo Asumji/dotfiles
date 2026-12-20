@@ -27,7 +27,8 @@ Placeholders filled in by the install script for the machine it runs on:
 Also done by the script (no file here): enabling services (NetworkManager, Bluetooth, CUPS, OpenLinkHub,
 Avahi, cronie for Timeshift, ufw, fstrim, NVIDIA suspend/resume/hibernate, ...), switching the
 login screen to greetd (disables the previous display manager, sets up the Noctalia Greeter), hiding the
-"Hyprland (uwsm-managed)" login entry through `NoExtract` in `/etc/pacman.conf`, and an
+"Hyprland (uwsm-managed)" and "Plasma (Wayland)" login entries through `NoExtract` in
+`/etc/pacman.conf`, and an
 optional Windows entry for systemd-boot.
 
 Not in this repo on purpose: Secure Boot keys (`/var/lib/sbctl`), `/etc/fstab`, the

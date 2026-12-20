@@ -138,20 +138,11 @@ TerminalApplication=kitty
 TerminalService=kitty.desktop
 AccentColor=215,63,78
 ColorScheme=CrimsonOrbit
-ColorSchemeHash=d47010942ec6c9be65a8b357c33cd39ef0188419
-accentColorFromWallpaper=false
 fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 font=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 menuFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 smallestReadableFont=Inter,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 toolBarFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-
-[KDE]
-AnimationDurationFactor=0.5
-LookAndFeelPackage=org.kde.breezedark.desktop
-contrast=4
-frameContrast=0.2
-widgetStyle=kvantum
 
 [KFileDialog Settings]
 Allow Expansion=false
@@ -169,12 +160,3 @@ Sort hidden files last=false
 Sort reversed=false
 Speedbar Width=140
 View Style=DetailTree
-
-[WM]
-activeBackground=14,26,40
-activeBlend=228,231,238
-activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
-activeForeground=228,231,238
-inactiveBackground=14,26,40
-inactiveBlend=141,150,168
-inactiveForeground=141,150,168

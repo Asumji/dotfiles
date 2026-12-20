@@ -13,7 +13,7 @@ three monitors.
 | Hyprland | Lua config split into modules, Crimson Orbit theme (subtle rotating crimson border and glow, glass blur, springy animations), 3-monitor layout, virtual desktops, smart gaps (a lone window fills its screen), window moves across screens, minimize to a hidden drawer |
 | Noctalia | Glass look (see-through blurred bar with translucent widget pills, glass panels), bar always on the main monitor and auto-hidden on the side monitors, desktop widgets, launcher, notifications, lock screen, wallpaper; plugins for screen recording and a custom "Minimized Windows" taskbar |
 | Login screen | greetd + Noctalia Greeter: same wallpaper, colors and monitor layout as the shell; unlocks KWallet with the login password |
-| Qt / KDE apps | Dolphin & co. in Crimson Orbit with Kvantum, without Plasma (`plasma-integration` + `kdeglobals`, copied, see [Noctalia, Qt apps and EasyEffects](#noctalia-qt-apps-and-easyeffects-copied-not-linked)) |
+| App theming | Qt apps (Dolphin & co.) in Crimson Orbit through qt6ct + Kvantum, GTK apps dark with adw-gtk3; no Plasma involved (copied, see [Noctalia, app theming and EasyEffects](#noctalia-app-theming-and-easyeffects-copied-not-linked)) |
 | kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes |
 | Neovim | Minimal `init.lua`: 4-wide indentation with spaces |
 | fastfetch | Boxed layout with hardware / software / desktop / uptime sections and OS age (based on [harilvfs](https://github.com/harilvfs/fastfetch), `old-days` branch; disks moved above memory so the tree stays connected with any number of drives) |
@@ -40,7 +40,7 @@ dotfiles/
 ├── noctalia-plugins/   stow package -> ~/.local/share/noctalia/plugins/minimized-windows
 ├── assets/            README images (preview.webp)
 ├── system/             files for /etc, applied by install.sh --system (see system/README.md)
-├── kde/                Qt/KDE app theming: kdeglobals, Kvantum, color schemes (desktop-sync.sh)
+├── apptheme/           Qt/GTK app theming: qt6ct, Kvantum, kdeglobals, GTK settings (desktop-sync.sh)
 ├── noctalia/           copy of Noctalia's settings     (desktop-sync.sh)
 ├── easyeffects/        copy of EasyEffects' settings  (desktop-sync.sh)
 ├── scripts/
@@ -58,7 +58,7 @@ dotfiles/
 | `autostart.lua` | Everything started at login (see [Autostart](#autostart)) |
 | `binds.lua` | Keybinds (see [Keybinds](#keybinds)) |
 | `windowrules.lua` | Noctalia settings window, blur layers, Bongo Cat overlay |
-| `crimson_orbit.lua` | Theme: colors, borders, gaps, blur, shadows, animations, Qt apps use the KDE color scheme + Kvantum. Remove its `require` in `hyprland.lua` to revert |
+| `crimson_orbit.lua` | Theme: colors, borders, gaps, blur, shadows, animations, Qt apps use qt6ct (Kvantum style). Remove its `require` in `hyprland.lua` to revert |
 | `misc.lua`, `general.lua`, `decoration.lua`, `animations.lua`, `input.lua`, `layouts.lua`, `gestures.lua`, `environments.lua` | Base settings |
 
 ### Helper scripts (`hypr/.config/hypr/scripts/`)
@@ -89,15 +89,17 @@ sudo pacman -S --needed hyprland noctalia kitty neovim git stow \
     xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
 ```
 
-**Qt / KDE apps without Plasma**
+**App theming**
 
 ```bash
-sudo pacman -S --needed plasma-integration kvantum breeze breeze-icons breeze-gtk kimageformats
+sudo pacman -S --needed qt6ct kvantum breeze-icons adw-gtk-theme kimageformats
 ```
 
-`plasma-integration` lets Qt apps read `kdeglobals` (Crimson Orbit colors, Kvantum style,
-icons, kitty as terminal) under Hyprland. It pulls in KWin and `plasma-workspace` as
-dependencies; they're only on disk, nothing starts them.
+`qt6ct` (`QT_QPA_PLATFORMTHEME=qt6ct` in `crimson_orbit.lua`) gives Qt apps the Kvantum
+style with the Crimson Orbit theme, Breeze Dark icons and Inter. KDE apps like Dolphin also
+read their colors and "kitty as terminal" from `kdeglobals`. GTK apps use `adw-gtk3-dark`
+(install.sh also sets it with `gsettings` for GTK 4 and portal apps). `kimageformats`: more
+image previews in Dolphin.
 
 **Login screen** (installed and switched to by `install.sh --system`)
 
@@ -190,7 +192,7 @@ the same stages and questions but changes nothing, it only prints the commands. 
    they come from, export instead)
 5. **System config** (`--system`): the files in [`system/`](system/README.md) with a diff and a
    question per file, then rebuilds the boot images, enables the services, switches the login
-   screen to greetd + Noctalia Greeter, hides the uwsm login entry, offers a Windows boot entry
+   screen to greetd + Noctalia Greeter, hides the uwsm and Plasma login entries, offers a Windows boot entry
    and checks the Timeshift schedule
 6. **To-do list** of what can't or shouldn't be automated (Secure Boot keys, fstab, hostname, ...)
 
@@ -230,7 +232,7 @@ hyprctl configerrors
   changing the wallpaper or colors). It copies the look and monitor layout to the greeter;
   the Sync button under Settings → Security doesn't show up in Noctalia 5.7, the command works.
 
-## Noctalia, Qt apps and EasyEffects: copied, not linked
+## Noctalia, app theming and EasyEffects: copied, not linked
 
 These apps rewrite their config files whenever a setting changes, which would replace
 stow's symlinks with plain files. So their files are **copied** by `scripts/desktop-sync.sh`:
@@ -241,8 +243,8 @@ stow's symlinks with plain files. So their files are **copied** by `scripts/desk
 ```
 
 Covered: Noctalia's `settings.toml` (bar, theme, plugins, wallpaper, desktop widgets, lock
-screen), the Qt app theming (`kdeglobals`: color scheme, fonts, icons, Kvantum style, kitty as
-terminal; the Crimson Orbit Kvantum theme; color schemes; cursor theme; Dolphin), and
+screen), the app theming (`apptheme/`: qt6ct, the Crimson Orbit Kvantum theme and color
+scheme, `kdeglobals` for KDE apps, Dolphin, GTK 3/4 settings), and
 EasyEffects' effects and presets (`easyeffects/`: mic high-pass + noise reduction against the
 50 Hz hum). Not covered on purpose: monitor arrangement (machine-specific), KWallet.
 
@@ -385,4 +387,4 @@ gone, `stow --restow systemd` brings it back.
 [MIT](LICENSE). Files from other projects keep their own licenses: the wallpaper, the kitty
 config (based on [ML4W dotfiles](https://github.com/mylinuxforwork/dotfiles)), the fastfetch
 config ([harilvfs/fastfetch](https://github.com/harilvfs/fastfetch), MIT), the downloaded
-color schemes (Crimson Orbit, WhiteSur) and the Crimson Orbit Kvantum theme.
+Crimson Orbit color scheme and Kvantum theme.

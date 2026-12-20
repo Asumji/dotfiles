@@ -100,7 +100,8 @@ hl.window_rule({
     no_blur = true,
 })
 
----- Qt apps follow the Crimson Orbit colors ----
--- Dolphin and other Qt apps read the color scheme, Kvantum style and icons from kdeglobals
--- (no Plasma needed, only plasma-integration; kept in the dotfiles under kde/).
-hl.env("QT_QPA_PLATFORMTHEME", "kde")
+---- Qt apps follow the Crimson Orbit look ----
+-- qt6ct sets the style (Kvantum, Crimson Orbit theme), icons and fonts for Qt apps;
+-- KDE apps like Dolphin also read their colors from kdeglobals. GTK apps: adw-gtk3-dark.
+-- All of it lives in the dotfiles under apptheme/ (copied by desktop-sync.sh).
+hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
