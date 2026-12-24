@@ -6,6 +6,10 @@ the "something is happening" bits (busy arc, crosshair dot, badges).
 
     build-cursors.py [OUTPUT_DIR]     default: ./CrimsonOrbit
 
+The environment variables CURSOR_ACCENT, CURSOR_INNER (#rrggbb) and CURSOR_NAME override the
+colours and the theme name; scripts/theme-apply.py uses them to build the wallpaper-coloured
+CrimsonOrbit-Live theme.
+
 Needs python3 and rsvg-convert (librsvg). Writes OUTPUT_DIR/index.theme and
 OUTPUT_DIR/cursors/* (one file per shape, every other cursor name as a symlink).
 Works everywhere XCursor does: Hyprland (falls back to XCursor), XWayland, GTK, Qt.
@@ -18,8 +22,9 @@ import subprocess
 import sys
 import tempfile
 
-ACCENT = "#d73f4e"
-INNER = "#05090e"          # body: near-black
+ACCENT = os.environ.get("CURSOR_ACCENT", "#d73f4e")
+INNER = os.environ.get("CURSOR_INNER", "#05090e")          # body: near-black
+NAME = os.environ.get("CURSOR_NAME", "Crimson Orbit")
 EDGE_OPACITY = 0.6         # crimson edge
 EDGE = 0.65                # crimson edge width (in 24-unit space)
 LIGHT = "#f2f4f8"          # thin white line between the body and the crimson edge, so the 
@@ -216,7 +221,7 @@ def main():
     shutil.rmtree(cursors, ignore_errors=True)
     os.makedirs(cursors)
     with open(os.path.join(out, "index.theme"), "w") as f:
-        f.write("[Icon Theme]\nName=Crimson Orbit\nComment=Near-black glass cursors with a faint crimson edge\n")
+        f.write(f"[Icon Theme]\nName={NAME}\nComment=Near-black glass cursors with a faint crimson edge\n")
     with tempfile.TemporaryDirectory() as tmp:
         for name in list(SHAPES) + list(ANIMATED):
             hx, hy = HOTSPOTS.get(name, (12, 12))

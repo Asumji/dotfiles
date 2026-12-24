@@ -1,0 +1,16 @@
+# Crimson Orbit app colours follow Noctalia's palette.
+#
+# Every time the palette changes (new wallpaper with Theme -> Wallpaper colors, or another
+# palette picked in Settings -> Theme), Noctalia renders crimson-theme.json.in into
+# crimson-palette.json and runs scripts/theme-apply.py from the dotfiles. That script
+# recolours the Qt/KDE apps (kdeglobals, Kvantum), the Hyprland borders/shadows and the
+# cursor. Pick the "CrimsonOrbit" custom palette to get the original colours back exactly.
+[theme.templates.user.crimson-orbit]
+input_path = "crimson-theme.json.in"
+output_path = "~/.config/noctalia/crimson-palette.json"
+post_hook = "python3 ~/dotfiles/scripts/theme-apply.py"
+
+# Desktop widgets per wallpaper: on a wallpaper change, save the current widget layout for the
+# old wallpaper and load the one saved for the new one (dotfiles noctalia/desktop-widgets/).
+[hooks]
+wallpaper_changed = "python3 ~/dotfiles/scripts/theme-apply.py --wallpaper \"$NOCTALIA_WALLPAPER_PATH\""

@@ -1,4 +1,4 @@
 [Icon Theme]
 Name=Default
 Comment=Cursor for apps that ask for the "default" theme (X11/XWayland)
-Inherits=CrimsonOrbit
+Inherits=CrimsonOrbit-Live,CrimsonOrbit

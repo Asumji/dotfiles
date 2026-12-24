@@ -1,5 +1,7 @@
 -- Crimson Orbit for Hyprland
--- Colors taken from ~/.local/share/color-schemes/CrimsonOrbit.colors.
+-- Colors taken from ~/.local/share/color-schemes/CrimsonOrbit.colors. They follow Noctalia's
+-- palette: scripts/theme-apply.py writes conf/theme_colors.lua (loaded at the end, overrides
+-- the colors below); without that file (fresh install) these original colors are used.
 -- Loaded after the other modules, so these settings override general.lua,
 -- decoration.lua, animations.lua and misc.lua. Noctalia is not touched.
 -- To revert: remove the require("conf.crimson_orbit") line in hyprland.lua.
@@ -105,3 +107,7 @@ hl.window_rule({
 -- KDE apps like Dolphin also read their colors from kdeglobals. GTK apps: adw-gtk3-dark.
 -- All of it lives in the dotfiles under apptheme/ (copied by desktop-sync.sh).
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
+
+---- Colors from Noctalia's palette ----
+-- Generated from ~/dotfiles/theme/hypr-colors.lua (not in git). Keep this last.
+pcall(require, "conf.theme_colors")

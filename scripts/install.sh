@@ -26,7 +26,7 @@ BACKUP="$HOME/.cache/dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
 # ---------------------------------------------------------------- what gets installed
 
 # Stow packages, each mirrors $HOME
-STOW_PACKAGES=(hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tuxblox cursors)
+STOW_PACKAGES=(hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tuxblox cursors noctalia-theme)
 
 # systemd user services from the systemd/ package (started with every Hyprland session)
 USER_SERVICES=(easyeffects.service hs80-micmute.service steam-silent-shortcuts.service)
@@ -36,6 +36,7 @@ USER_SERVICES=(easyeffects.service hs80-micmute.service steam-silent-shortcuts.s
 PARENT_DIRS=(
     "$HOME/.config"
     "$HOME/.config/nvim"
+    "$HOME/.config/noctalia"
     "$HOME/.config/fastfetch"
     "$HOME/Pictures"
     "$HOME/.local/share/noctalia/plugins"
@@ -54,6 +55,8 @@ PACMAN_PACKAGES=(
     qt6ct kvantum breeze-icons adw-gtk-theme kimageformats
     # used by the scripts
     jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo python
+    # theme-apply.py rebuilds the cursor in the palette's colors (rsvg-convert)
+    librsvg
     # Noctalia screen recorder plugin (ffmpeg: recording-trim.sh)
     slurp ffmpeg
     # apps referenced in the config
@@ -356,15 +359,13 @@ if $do_import; then
     stage import "Qt app, Noctalia + EasyEffects settings"
     if needs plugins; then
         # Which of the current settings differ from the repo's copies?
+        # (not the color files: theme-apply.py writes those in the colors of Noctalia's palette)
         differ=()
         while IFS= read -r -d '' f; do
             rel=${f#"$DOTFILES/apptheme/config/"}
+            [[ "$rel" == kdeglobals || "$rel" == Kvantum/CrimsonOrbit/* ]] && continue
             [[ -e "$HOME/.config/$rel" ]] && ! cmp -s "$f" "$HOME/.config/$rel" && differ+=("~/.config/$rel")
         done < <(find "$DOTFILES/apptheme/config" -type f -print0 2>/dev/null)
-        while IFS= read -r -d '' f; do
-            rel=${f#"$DOTFILES/apptheme/local-share/"}
-            [[ -e "$HOME/.local/share/$rel" ]] && ! cmp -s "$f" "$HOME/.local/share/$rel" && differ+=("~/.local/share/$rel")
-        done < <(find "$DOTFILES/apptheme/local-share" -type f -print0 2>/dev/null)
         live_noctalia="$HOME/.local/state/noctalia/settings.toml"
         [[ -e "$live_noctalia" && -e "$noctalia_settings" ]] && ! cmp -s "$live_noctalia" "$noctalia_settings" &&
             differ+=("~/.local/state/noctalia/settings.toml")
@@ -378,6 +379,7 @@ if $do_import; then
 
         plan "Copy the repo's settings into place (desktop-sync.sh import): app theming (qt6ct, Kvantum,"
         printf '    Dolphin colors, GTK dark theme), Noctalia (bar, plugins, theme, desktop widgets), EasyEffects (effects, presets)\n'
+        plan "Color the Qt/KDE apps, Hyprland borders and the cursor from Noctalia's palette (theme-apply.py)"
         plan "Tell GTK 4 / portal apps to use the dark theme (gsettings), open folders in Dolphin"
         plan "Back up your current files to ~/.cache/desktop-config-backup-<date> first"
         (( ${#running[@]} )) && plan "Stop ${running[*]} while copying, then start them again"
@@ -414,7 +416,7 @@ if $do_import; then
                 run gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark
                 run gsettings set org.gnome.desktop.interface color-scheme prefer-dark
                 run gsettings set org.gnome.desktop.interface icon-theme breeze-dark
-                run gsettings set org.gnome.desktop.interface cursor-theme CrimsonOrbit
+                run gsettings set org.gnome.desktop.interface cursor-theme CrimsonOrbit-Live
             fi
             # Folders opened by apps (xdg-open) go to Dolphin, not kitty
             command -v xdg-mime >/dev/null && run xdg-mime default org.kde.dolphin.desktop inode/directory

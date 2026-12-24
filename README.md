@@ -13,7 +13,8 @@ three monitors.
 | Hyprland | Lua config split into modules, Crimson Orbit theme (subtle rotating crimson border and glow, glass blur, springy animations), 3-monitor layout, virtual desktops, smart gaps (a lone window fills its screen), window moves across screens, minimize to a hidden drawer |
 | Noctalia | Glass look (see-through blurred bar with translucent widget pills, glass panels), bar always on the main monitor and auto-hidden on the side monitors, desktop widgets, launcher, notifications, lock screen, wallpaper; plugins for screen recording and a custom "Minimized Windows" taskbar |
 | Login screen | greetd + Noctalia Greeter: same wallpaper, colors and monitor layout as the shell; unlocks KWallet with the login password |
-| Cursor | Crimson Orbit: near-black glass cursors with a faint crimson edge (`cursors/`, built by `scripts/build-cursors.py`), used by Hyprland, GTK, Qt and XWayland |
+| Colors from the wallpaper | The Crimson Orbit colors of the apps, Hyprland borders and the cursor follow Noctalia's palette: change the wallpaper (with wallpaper colors on) and everything is recolored; pick the `CrimsonOrbit` palette for the original look (see [Colors from Noctalia's palette](#colors-from-noctalias-palette)) |
+| Cursor | Crimson Orbit: near-black glass cursors with a faint crimson edge (`cursors/`, built by `scripts/build-cursors.py`), used by Hyprland, GTK, Qt and XWayland; rebuilt in the palette's colors as `CrimsonOrbit-Live` |
 | App theming | Qt apps (Dolphin & co.) in Crimson Orbit through qt6ct + Kvantum, GTK apps dark with adw-gtk3; no Plasma involved (copied, see [Noctalia, app theming and EasyEffects](#noctalia-app-theming-and-easyeffects-copied-not-linked)) |
 | kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes |
 | Neovim | Minimal `init.lua`: 4-wide indentation with spaces |
@@ -37,18 +38,23 @@ dotfiles/
 ├── helium/             stow package -> ~/.config/helium-browser-flags.conf (KWallet as keyring)
 ├── systemd/            stow package -> ~/.config/systemd/user: background services (see Autostart)
 ├── cursors/            stow package -> ~/.local/share/icons/CrimsonOrbit (cursor theme), ~/.icons/default
+├── noctalia-theme/     stow package -> ~/.config/noctalia: CrimsonOrbit palette, palette template + hook
 ├── tuxblox/            stow package -> ~/.local/bin/tuxblox-mapwindows
 ├── wallpapers/         stow package -> ~/Pictures/Wallpapers
 ├── noctalia-plugins/   stow package -> ~/.local/share/noctalia/plugins/minimized-windows
 ├── assets/            README images (preview.webp)
 ├── system/             files for /etc, applied by install.sh --system (see system/README.md)
-├── apptheme/           Qt/GTK app theming: qt6ct, Kvantum, kdeglobals, GTK settings (desktop-sync.sh)
-├── noctalia/           copy of Noctalia's settings     (desktop-sync.sh)
+├── apptheme/           Qt/GTK app theming: qt6ct, Kvantum, kdeglobals, GTK settings (desktop-sync.sh,
+│                       the color files are templates for theme-apply.py)
+├── theme/              hypr-colors.lua: Hyprland colors, template for theme-apply.py
+├── noctalia/           copy of Noctalia's settings     (desktop-sync.sh), desktop-widgets/: widget
+│                       layout per wallpaper (theme-apply.py --wallpaper)
 ├── easyeffects/        copy of EasyEffects' settings  (desktop-sync.sh)
 ├── scripts/
 │   ├── install.sh      installs everything (packages, links, plugins, settings, system)
 │   ├── keybinds.sh     lists every Hyprland shortcut and what it runs (alias: shortcuts)
 │   ├── build-cursors.py rebuilds the cursor theme in cursors/ (needs librsvg)
+│   ├── theme-apply.py  recolors apps, Hyprland and cursor with Noctalia's palette
 │   └── desktop-sync.sh export/import for Qt app theming + Noctalia + EasyEffects
 └── LICENSE
 ```
@@ -61,7 +67,7 @@ dotfiles/
 | `autostart.lua` | Everything started at login (see [Autostart](#autostart)) |
 | `binds.lua` | Keybinds (see [Keybinds](#keybinds)) |
 | `windowrules.lua` | Noctalia settings window, blur layers, Bongo Cat overlay |
-| `crimson_orbit.lua` | Theme: colors, borders, gaps, blur, shadows, animations, Qt apps use qt6ct (Kvantum style). Remove its `require` in `hyprland.lua` to revert |
+| `crimson_orbit.lua` | Theme: colors, borders, gaps, blur, shadows, animations, Qt apps use qt6ct (Kvantum style); loads `theme_colors.lua` (colors from Noctalia's palette, generated) last. Remove its `require` in `hyprland.lua` to revert |
 | `misc.lua`, `general.lua`, `decoration.lua`, `animations.lua`, `input.lua`, `layouts.lua`, `gestures.lua`, `environments.lua` | Base settings |
 
 ### Helper scripts (`hypr/.config/hypr/scripts/`)
@@ -95,7 +101,7 @@ sudo pacman -S --needed hyprland noctalia kitty neovim git stow \
 **App theming**
 
 ```bash
-sudo pacman -S --needed qt6ct kvantum breeze-icons adw-gtk-theme kimageformats
+sudo pacman -S --needed qt6ct kvantum breeze-icons adw-gtk-theme kimageformats librsvg
 ```
 
 `qt6ct` (`QT_QPA_PLATFORMTHEME=qt6ct` in `crimson_orbit.lua`) gives Qt apps the Kvantum
@@ -208,13 +214,13 @@ Running it again is safe.
 
 ```bash
 # Create the parent folders first, so stow links only these folders and not their parents
-mkdir -p ~/.config/nvim ~/.config/fastfetch ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin ~/.config/systemd/user ~/.local/share/icons ~/.icons
+mkdir -p ~/.config/nvim ~/.config/fastfetch ~/.config/noctalia ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin ~/.config/systemd/user ~/.local/share/icons ~/.icons
 
-stow hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tuxblox cursors
+stow hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tuxblox cursors noctalia-theme
 systemctl --user enable easyeffects.service hs80-micmute.service steam-silent-shortcuts.service
 chmod +x hypr/.config/hypr/scripts/*.sh hypr/.config/hypr/scripts/*.py scripts/*.sh tuxblox/.local/bin/*
 
-# Qt app theming, Noctalia + EasyEffects settings
+# Qt app theming, Noctalia + EasyEffects settings (also runs scripts/theme-apply.py)
 ./scripts/desktop-sync.sh import
 ```
 
@@ -231,7 +237,7 @@ hyprctl configerrors
 - **Monitors** (`conf/monitor.lua`, `conf/autostart.lua`, `scripts/xwayland-primary.sh`): connector
   names `DP-1`, `HDMI-A-2`, `DP-2`. Find yours with `hyprctl monitors`.
 - **Bongo Cat** (`conf/windowrules.lua`): opens on screen 3 (counted from the left).
-- **Wallpaper** path in Noctalia's settings: `~/Pictures/Wallpapers/207.jpg`.
+- **Wallpaper** path in Noctalia's settings: `~/Pictures/Wallpapers/CrimsonOrbit.jpg` (also in `WALLPAPER_PALETTES` in `scripts/theme-apply.py`).
 - **Login screen**: after the first login run `noctalia msg greeter-sync` (and again after
   changing the wallpaper or colors). It copies the look and monitor layout to the greeter;
   the Sync button under Settings → Security doesn't show up in Noctalia 5.7, the command works.
@@ -247,10 +253,61 @@ stow's symlinks with plain files. So their files are **copied** by `scripts/desk
 ```
 
 Covered: Noctalia's `settings.toml` (bar, theme, plugins, wallpaper, desktop widgets, lock
-screen), the app theming (`apptheme/`: qt6ct, the Crimson Orbit Kvantum theme and color
-scheme, `kdeglobals` for KDE apps, Dolphin, GTK 3/4 settings), and
-EasyEffects' effects and presets (`easyeffects/`: mic high-pass + noise reduction against the
-50 Hz hum). Not covered on purpose: monitor arrangement (machine-specific), KWallet.
+screen), the app theming (`apptheme/`: qt6ct, Dolphin, EasyEffects' window colors, GTK 3/4
+settings), and EasyEffects' effects and presets (`easyeffects/`: mic high-pass + noise
+reduction against the 50 Hz hum). Not covered on purpose: monitor arrangement
+(machine-specific), KWallet.
+
+The color files (`kdeglobals`, the Crimson Orbit color scheme and Kvantum theme) are not
+copied either way: `scripts/theme-apply.py` writes them from the repo's copies, see below.
+Edit those copies in the repo directly.
+
+## Colors from Noctalia's palette
+
+The Crimson Orbit colors follow Noctalia's palette (Settings → Theme). Pick
+**Wallpaper** as the source and every new wallpaper recolors the desktop; pick the custom
+palette **CrimsonOrbit** and you get the original colors back exactly.
+
+How it works:
+
+1. `noctalia-theme/.config/noctalia/crimson-theme.toml` adds a user template to Noctalia. On
+   every palette change Noctalia writes the palette to `~/.config/noctalia/crimson-palette.json`
+   and runs `scripts/theme-apply.py`.
+2. `theme-apply.py` takes the hand-made Crimson Orbit files as templates and recolors them:
+   reds and pinks follow the palette's primary color (keeping their own lightness, so text on
+   them stays readable), the navy greys follow the palette's surface colors. Pure greys and
+   the success / warning / error colors stay as they are. It writes:
+   - `~/.config/kdeglobals` and `~/.local/share/color-schemes/CrimsonOrbit.colors` (KDE apps)
+   - `~/.config/Kvantum/CrimsonOrbit/` (Qt apps)
+   - `~/.config/hypr/conf/theme_colors.lua` (borders, glow, shadows; from `theme/hypr-colors.lua`,
+     not in git) and reloads Hyprland
+   - the cursor theme `~/.local/share/icons/CrimsonOrbit-Live` (rebuilt only when its colors
+     change, takes a few seconds)
+3. Open Qt/KDE apps only pick up the new colors after a restart.
+4. Some wallpapers keep fixed app colors: `WALLPAPER_PALETTES` in the script maps the
+   `CrimsonOrbit.jpg` wallpaper to the CrimsonOrbit palette, so it always gets the original
+   red look (Noctalia's own generated palette for it is steel blue).
+
+```bash
+python3 scripts/theme-apply.py            # apply the current palette again
+python3 scripts/theme-apply.py --check    # the CrimsonOrbit palette must reproduce every file exactly
+```
+
+### Desktop widgets per wallpaper
+
+The desktop widgets are made for each wallpaper, so every wallpaper keeps its own layout.
+Noctalia's `wallpaper_changed` hook (in `crimson-theme.toml`) runs
+`theme-apply.py --wallpaper`: it saves the current widgets (the `[desktop_widgets]` part of
+Noctalia's `settings.toml`) to `noctalia/desktop-widgets/<old wallpaper>.widgets` and puts the
+layout saved for the new wallpaper in its place. A wallpaper without a saved layout starts
+with no widgets (`NEW_WALLPAPER_LAYOUT = "keep"` in the script copies the current ones
+instead). Layouts are keyed by file name, so renaming a wallpaper loses its layout (rename the
+`.widgets` file too). With different wallpapers per monitor, the last one changed decides.
+
+To change a color of the theme itself, edit it in the repo's file (`apptheme/...`,
+`theme/hypr-colors.lua`) and run `theme-apply.py`. Not affected: kitty (default colors),
+GTK apps (adw-gtk3's own colors), the login screen (run `noctalia msg greeter-sync` after
+changing the wallpaper) and the colors picked for Noctalia's desktop widgets.
 
 ## Keybinds
 

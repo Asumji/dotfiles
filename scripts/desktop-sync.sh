@@ -10,6 +10,10 @@
 #                            (backs up what's there first)
 #
 # To track another file or folder, add it to one of the lists below.
+#
+# Not in the lists: the files that carry the Crimson Orbit colors (kdeglobals, the
+# CrimsonOrbit color scheme and Kvantum theme). scripts/theme-apply.py writes them from the
+# repo's copies in the colors of Noctalia's palette, so edit those in the repo directly.
 
 set -euo pipefail
 
@@ -20,10 +24,8 @@ ITEMS=(
     # ---- App theming (Crimson Orbit): Qt apps via qt6ct + Kvantum, KDE apps, GTK apps ----
     "$HOME/.config|qt6ct|apptheme/config"                                         # Qt style (Kvantum), icons, fonts
     "$HOME/.config/Kvantum|kvantum.kvconfig|apptheme/config/Kvantum"              # selected Kvantum theme
-    "$HOME/.config/Kvantum|CrimsonOrbit|apptheme/config/Kvantum"                  # Crimson Orbit Kvantum theme
-    "$HOME/.config|kdeglobals|apptheme/config"                                    # KDE apps: colors, fonts, kitty as terminal
     "$HOME/.config|dolphinrc|apptheme/config"                                     # Dolphin
-    "$HOME/.local/share/color-schemes|CrimsonOrbit.colors|apptheme/local-share/color-schemes"   # Crimson Orbit colors
+    "$HOME/.config|easyeffectsrc|apptheme/config"                                 # EasyEffects window colors
     "$HOME/.config/gtk-3.0|settings.ini|apptheme/config/gtk-3.0"                  # GTK 3: adw-gtk3-dark, icons, font
     "$HOME/.config/gtk-4.0|settings.ini|apptheme/config/gtk-4.0"                  # GTK 4: dark, icons, font
 
@@ -75,6 +77,8 @@ import_all() {
         n=$((n + 1))
     done
     echo "Imported $n items."
+    # Crimson Orbit colors (kdeglobals, color scheme, Kvantum, Hyprland, cursor) from Noctalia's palette
+    python3 "$DOTFILES/scripts/theme-apply.py" || echo "theme-apply.py failed; run it again by hand"
     [[ -d "$backup" ]] && echo "Your previous files are in $backup"
 }
 
