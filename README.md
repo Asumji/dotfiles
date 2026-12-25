@@ -17,7 +17,7 @@ three monitors.
 | Cursor | Crimson Orbit: near-black glass cursors with a faint crimson edge (`cursors/`, built by `scripts/build-cursors.py`), used by Hyprland, GTK, Qt and XWayland; rebuilt in the palette's colors as `CrimsonOrbit-Live` |
 | App theming | Qt apps (Dolphin & co.) in Crimson Orbit through qt6ct + Kvantum, GTK apps dark with adw-gtk3; no Plasma involved (copied, see [Noctalia, app theming and EasyEffects](#noctalia-app-theming-and-easyeffects-copied-not-linked)) |
 | kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes |
-| Neovim | Minimal `init.lua`: 4-wide indentation with spaces |
+| Neovim | Minimal `init.lua`: 4-wide indentation with spaces, see-through background with a trace of grey (its opacity, 0.8, is set in kitty.conf: `transparent_background_colors`) |
 | fastfetch | Boxed layout with hardware / software / desktop / uptime sections and OS age (based on [harilvfs](https://github.com/harilvfs/fastfetch), `old-days` branch; disks moved above memory so the tree stays connected with any number of drives) |
 | zsh | Powerlevel10k prompt, fastfetch on start, aliases (`nv`, `ll`, `py`, `shortcuts`, `desktops`, `mntWin`, `sTailscale`) |
 | Extras | Bongo Cat overlay, Steam games in the launcher (start Steam silently), minimized windows muted, KWallet as keyring in Hyprland, TuxBlox (Roblox Studio) window fix |
