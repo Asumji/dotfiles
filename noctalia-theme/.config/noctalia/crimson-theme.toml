@@ -10,7 +10,8 @@ input_path = "crimson-theme.json.in"
 output_path = "~/.config/noctalia/crimson-palette.json"
 post_hook = "python3 ~/dotfiles/scripts/theme-apply.py"
 
-# Desktop widgets per wallpaper: on a wallpaper change, save the current widget layout for the
-# old wallpaper and load the one saved for the new one (dotfiles noctalia/desktop-widgets/).
+# Settings per wallpaper: on a wallpaper change, save the current desktop widgets and palette
+# style for the old wallpaper and load the ones saved for the new one (dotfiles
+# noctalia/per-wallpaper/).
 [hooks]
 wallpaper_changed = "python3 ~/dotfiles/scripts/theme-apply.py --wallpaper \"$NOCTALIA_WALLPAPER_PATH\""

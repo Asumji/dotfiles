@@ -9,16 +9,19 @@ crimson-theme.toml): it renders the palette to ~/.config/noctalia/crimson-palett
     theme-apply.py PALETTE.json    apply that palette file instead
     theme-apply.py --check         prove the CrimsonOrbit palette gives back the original
                                    colours exactly (renders everything, writes nothing)
-    theme-apply.py --wallpaper PATH   switch Noctalia's desktop widgets to the layout saved for
-                                   this wallpaper (Noctalia's wallpaper_changed hook runs this)
+    theme-apply.py --wallpaper PATH   switch Noctalia's desktop widgets and palette style to the
+                                   ones saved for this wallpaper (Noctalia's wallpaper_changed
+                                   hook runs this)
 
-Desktop widgets per wallpaper
------------------------------
-Every wallpaper has its own desktop widget layout, saved in the dotfiles under
-noctalia/desktop-widgets/<wallpaper file name>.widgets. When the
-wallpaper changes, the current layout (the [desktop_widgets] part of Noctalia's settings.toml)
-is saved for the old wallpaper and the one saved for the new wallpaper is put in its place. A
-wallpaper without a saved layout starts with no widgets (see NEW_WALLPAPER_LAYOUT).
+Settings per wallpaper
+----------------------
+Every wallpaper has its own desktop widget layout and its own palette style (Settings ->
+Theme -> Wallpaper: M3 Tonal Spot, Monochrome, ...), saved in the dotfiles under
+noctalia/per-wallpaper/<wallpaper file name>.widgets and .theme. When the wallpaper changes,
+the current ones (the [desktop_widgets] part and the PER_WALLPAPER_KEYS of Noctalia's
+settings.toml) are saved for the old wallpaper and the ones saved for the new wallpaper are put
+in their place. A wallpaper without a saved layout starts with no widgets (see
+NEW_WALLPAPER_LAYOUT); without a saved palette style it keeps the current one.
 
 How the colours are mapped
 --------------------------
@@ -66,7 +69,49 @@ CURSOR_THEME = "CrimsonOrbit-Live"
 CURSOR_DIR = os.path.join(HOME, ".local/share/icons", CURSOR_THEME)
 
 # Desktop widgets per wallpaper
-LAYOUTS = os.path.join(DOTFILES, "noctalia/desktop-widgets")
+LAYOUTS = os.path.join(DOTFILES, "noctalia/per-wallpaper")
+OLD_LAYOUTS = os.path.join(DOTFILES, "noctalia/desktop-widgets")   # before palette styles were saved too
+PER_WALLPAPER_KEYS = [("theme", "wallpaper_scheme")]   # (table, key) in settings.toml
+
+
+def log(message):
+    """Append to ~/.local/state/noctalia/crimson-theme.log (hooks have no terminal)."""
+    import time
+    try:
+        with open(os.path.join(NOCTALIA_STATE, "crimson-theme.log"), "a") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + message + "\n")
+    except OSError:
+        pass
+
+def set_scheme_live(value, text):
+    """Palette style through Noctalia's IPC, so its Settings window shows the new one too (an
+    edit of settings.toml alone isn't picked up there). Only while the palette comes from the
+    wallpaper; returns False to fall back to editing the file."""
+    if value is None or get_key(text, "theme", "source") != '"wallpaper"':
+        log(f"palette style {value}: not through IPC (theme source is {get_key(text, 'theme', 'source')})")
+        return False
+    cmd = ["noctalia", "msg", "color-scheme-set", "wallpaper", value.strip('"')]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+        log(f"{' '.join(cmd)} -> exit {r.returncode}: {(r.stdout + r.stderr).strip()}")
+        return r.returncode == 0
+    except (OSError, subprocess.SubprocessError) as e:
+        log(f"{' '.join(cmd)} -> {e}")
+        return False
+
+LIVE_SETTERS = {("theme", "wallpaper_scheme"): set_scheme_live}
+
+def wait_for_key(table, key, value, timeout=3.0):
+    """Until Noctalia has saved table.key = value to settings.toml."""
+    import time
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        try:
+            if get_key(open(SETTINGS).read(), table, key) == value:
+                return
+        except OSError:
+            pass
+        time.sleep(0.05)
 NOCTALIA_STATE = os.environ.get("NOCTALIA_STATE_HOME") or os.path.join(
     os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local/state"), "noctalia")
 SETTINGS = os.path.join(NOCTALIA_STATE, "settings.toml")
@@ -302,11 +347,61 @@ def empty_layout(block):
         out.append("widget_order = [ ]\n" if line.startswith("widget_order") else line)
     return "".join(out)
 
+def get_key(text, table, key):
+    current = None
+    for line in text.splitlines():
+        m = HEADER.match(line)
+        if m:
+            current = m[1].strip()
+        elif current == table:
+            k, sep, v = line.partition("=")
+            if sep and k.strip() == key:
+                return v.strip()
+    return None
+
+def set_key(text, table, key, value):
+    """Set (value = TOML text) or remove (value None) table.key, keeping everything else."""
+    lines, out, current, done, header_at = text.splitlines(keepends=True), [], None, False, None
+    for line in lines:
+        m = HEADER.match(line)
+        if m:
+            current = m[1].strip()
+            if current == table:
+                header_at = len(out)
+        elif current == table:
+            k, sep, _ = line.partition("=")
+            if sep and k.strip() == key:
+                done = True
+                if value is not None:
+                    out.append(line[:len(line) - len(line.lstrip())] + f"{key} = {value}\n")
+                continue
+        out.append(line)
+    if not done and value is not None:
+        if header_at is None:
+            out.append(f"\n[{table}]\n")
+            header_at = len(out) - 1
+        out.insert(header_at + 1, f"{key} = {value}\n")
+    return "".join(out)
+
+def read_theme_file(path):
+    values = {}
+    try:
+        for line in open(path):
+            k, sep, v = line.partition("=")
+            if sep and "." in k:
+                table, key = k.strip().rsplit(".", 1)
+                values[(table, key)] = v.strip()
+    except OSError:
+        return None
+    return values
+
 def switch_widgets(wallpaper):
     import fcntl
     name = os.path.basename(wallpaper)
     if not name or not os.path.exists(SETTINGS):
         return 0
+    if os.path.isdir(OLD_LAYOUTS) and not os.path.exists(LAYOUTS):
+        os.rename(OLD_LAYOUTS, LAYOUTS)
     os.makedirs(LAYOUTS, exist_ok=True)
     # the hook runs once per monitor, often at the same time: one at a time
     with open(os.path.join(NOCTALIA_STATE, ".crimson-widgets.lock"), "w") as lock:
@@ -317,10 +412,14 @@ def switch_widgets(wallpaper):
             last = ""
         if last == name:
             return 0
+        log(f"wallpaper {last or '-'} -> {name}")
         text = open(SETTINGS).read()
         rest, block, pos = split_widgets(text)
         if last:
             write_if_changed(os.path.join(LAYOUTS, last + ".widgets"), block)
+            write_if_changed(os.path.join(LAYOUTS, last + ".theme"), "".join(
+                f"{t}.{k} = {get_key(text, t, k)}\n" for t, k in PER_WALLPAPER_KEYS
+                if get_key(text, t, k) is not None))
         saved = os.path.join(LAYOUTS, name + ".widgets")
         if os.path.exists(saved):
             new_block = open(saved).read()
@@ -328,10 +427,27 @@ def switch_widgets(wallpaper):
             new_block = block if NEW_WALLPAPER_LAYOUT == "keep" else empty_layout(block)
         if new_block and not new_block.endswith("\n\n"):
             new_block = new_block.rstrip("\n") + "\n\n"
-        write_if_changed(SETTINGS, "".join(rest[:pos]) + new_block + "".join(rest[pos:]))
+
+        # Settings with a live setter first: Noctalia saves its whole settings.toml when they
+        # change, so the file edits below must come after (and start from the file it saved)
+        saved_theme = read_theme_file(os.path.join(LAYOUTS, name + ".theme")) or {}
+        to_change = [(t, k) for t, k in PER_WALLPAPER_KEYS        # no saved value: keep the current one
+                     if (t, k) in saved_theme and saved_theme[(t, k)] != get_key(text, t, k)]
+        log(f"saved for {name}: {saved_theme}; current: {[get_key(text, t, k) for t, k in PER_WALLPAPER_KEYS]}")
+        for t, k in list(to_change):
+            setter = LIVE_SETTERS.get((t, k))
+            if setter and setter(saved_theme[(t, k)], text):
+                to_change.remove((t, k))
+                wait_for_key(t, k, saved_theme[(t, k)])
+
+        rest, _, pos = split_widgets(open(SETTINGS).read())
+        new_text = "".join(rest[:pos]) + new_block + "".join(rest[pos:])
+        for t, k in to_change:
+            new_text = set_key(new_text, t, k, saved_theme[(t, k)])
+        write_if_changed(SETTINGS, new_text)
         with open(LAST_WALLPAPER, "w") as f:
             f.write(name + "\n")
-    print(f"Desktop widgets: saved the layout for {last or '-'}, showing the one for {name}")
+    print(f"Saved the desktop widgets and palette style for {last or '-'}, loaded the ones for {name}")
     return 0
 
 

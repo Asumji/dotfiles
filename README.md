@@ -47,8 +47,8 @@ dotfiles/
 ├── apptheme/           Qt/GTK app theming: qt6ct, Kvantum, kdeglobals, GTK settings (desktop-sync.sh,
 │                       the color files are templates for theme-apply.py)
 ├── theme/              hypr-colors.lua: Hyprland colors, template for theme-apply.py
-├── noctalia/           copy of Noctalia's settings     (desktop-sync.sh), desktop-widgets/: widget
-│                       layout per wallpaper (theme-apply.py --wallpaper)
+├── noctalia/           copy of Noctalia's settings     (desktop-sync.sh), per-wallpaper/: widget
+│                       layout and palette style per wallpaper (theme-apply.py --wallpaper)
 ├── easyeffects/        copy of EasyEffects' settings  (desktop-sync.sh)
 ├── scripts/
 │   ├── install.sh      installs everything (packages, links, plugins, settings, system)
@@ -293,16 +293,19 @@ python3 scripts/theme-apply.py            # apply the current palette again
 python3 scripts/theme-apply.py --check    # the CrimsonOrbit palette must reproduce every file exactly
 ```
 
-### Desktop widgets per wallpaper
+### Desktop widgets and palette style per wallpaper
 
-The desktop widgets are made for each wallpaper, so every wallpaper keeps its own layout.
+The desktop widgets are made for each wallpaper, and each wallpaper has its own palette style
+(Settings → Theme → Wallpaper: M3 Tonal Spot, Monochrome, ...), so every wallpaper keeps both.
 Noctalia's `wallpaper_changed` hook (in `crimson-theme.toml`) runs
 `theme-apply.py --wallpaper`: it saves the current widgets (the `[desktop_widgets]` part of
-Noctalia's `settings.toml`) to `noctalia/desktop-widgets/<old wallpaper>.widgets` and puts the
-layout saved for the new wallpaper in its place. A wallpaper without a saved layout starts
-with no widgets (`NEW_WALLPAPER_LAYOUT = "keep"` in the script copies the current ones
-instead). Layouts are keyed by file name, so renaming a wallpaper loses its layout (rename the
-`.widgets` file too). With different wallpapers per monitor, the last one changed decides.
+Noctalia's `settings.toml`) and palette style (`theme.wallpaper_scheme`) to
+`noctalia/per-wallpaper/<old wallpaper>.widgets` and `.theme`, and puts the ones saved for the
+new wallpaper in their place. A wallpaper without a saved layout starts with no widgets
+(`NEW_WALLPAPER_LAYOUT = "keep"` in the script copies the current ones instead); without a
+saved palette style it keeps the current one. More settings can be saved per wallpaper by
+adding them to `PER_WALLPAPER_KEYS`. Everything is keyed by file name, so renaming a wallpaper
+loses its settings (rename its files too). With different wallpapers per monitor, the last one changed decides.
 
 To change a color of the theme itself, edit it in the repo's file (`apptheme/...`,
 `theme/hypr-colors.lua`) and run `theme-apply.py`. Not affected: kitty (default colors),
