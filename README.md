@@ -19,7 +19,7 @@ three monitors.
 | kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes |
 | Neovim | Minimal `init.lua`: 4-wide indentation with spaces, see-through background with a trace of grey (its opacity, 0.8, is set in kitty.conf: `transparent_background_colors`) |
 | fastfetch | Boxed layout with hardware / software / desktop / uptime sections and OS age (based on [harilvfs](https://github.com/harilvfs/fastfetch), `old-days` branch; disks moved above memory so the tree stays connected with any number of drives) |
-| zsh | Powerlevel10k prompt, fastfetch on start, aliases (`nv`, `ll`, `py`, `shortcuts`, `desktops`, `mntWin`, `sTailscale`) |
+| zsh | Powerlevel10k prompt, zsh-autosuggestions (grey suggestions from history, accept with →), fastfetch on start, aliases (`nv`, `ll`, `py`, `shortcuts`, `desktops`, `mntWin`, `sTailscale`) |
 | Extras | Bongo Cat overlay, Steam games in the launcher (start Steam silently), minimized windows muted, KWallet as keyring in Hyprland, TuxBlox (Roblox Studio) window fix |
 
 ## Repo layout
@@ -96,6 +96,9 @@ All from the official repos unless marked **AUR**.
 sudo pacman -S --needed hyprland noctalia kitty neovim git stow \
     zsh zsh-theme-powerlevel10k fastfetch \
     xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+
+# zsh plugin (sourced in .zshrc)
+git clone --depth 1 https://github.com/zsh-users/zsh-autosuggestions ~/.config/.zsh/plugins/zsh-autosuggestions
 ```
 
 **App theming**

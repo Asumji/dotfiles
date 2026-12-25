@@ -2,6 +2,7 @@ typeset -U path
 path=(~/.local/bin ~/.spicetify $path)
 # Created by newuser for 5.9.2
 source /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme
+source ~/.config/.zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
 
 fastfetch
 
@@ -22,6 +23,7 @@ start_tailscale() {
     sudo tailscale up
 }
 alias sTailscale="start_tailscale"
+alias sshHSM="ssh root@159.195.24.119"
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh

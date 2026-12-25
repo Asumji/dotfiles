@@ -76,6 +76,10 @@ SYSTEM_PACKAGES=(
 )
 AUR_PACKAGES=(helium-browser-bin ttf-meslo-nerd-font-powerlevel10k openlinkhub gpu-screen-recorder)
 
+# zsh plugins, cloned into ZSH_PLUGIN_DIR (sourced in zsh/.zshrc)
+ZSH_PLUGIN_DIR="$HOME/.config/.zsh/plugins"
+ZSH_PLUGINS=(https://github.com/zsh-users/zsh-autosuggestions)
+
 # Enabled with --system (only the ones that are installed)
 SERVICES_NOW=(NetworkManager bluetooth cups avahi-daemon cronie ufw fstrim.timer systemd-timesyncd systemd-boot-update openlinkhub tailscaled)
 SERVICES_ENABLE=(nvidia-suspend nvidia-resume nvidia-hibernate)   # only take effect on sleep
@@ -228,6 +232,7 @@ if $do_packages; then
     printf '    %s%s%s\n' "$D" "${pkgs[*]}" "$R" | fold -s -w 92 | sed '2,$s/^/    /'
     [[ -z "$aur_helper" ]] && plan "No AUR helper found: build yay from the AUR"
     plan "Install from the AUR with ${aur_helper:-yay}: ${AUR_PACKAGES[*]}"
+    plan "Clone the zsh plugins into ${ZSH_PLUGIN_DIR/#$HOME/\~} (existing ones are skipped): ${ZSH_PLUGINS[*]##*/}"
 
     if apply_stage; then
         run sudo pacman -S --needed "${pkgs[@]}"
@@ -245,6 +250,10 @@ if $do_packages; then
             warn "yay couldn't be built, skipped the AUR packages"
             todo "Install from the AUR: ${AUR_PACKAGES[*]}"
         fi
+        run mkdir -p "$ZSH_PLUGIN_DIR"
+        for url in "${ZSH_PLUGINS[@]}"; do
+            [[ -d "$ZSH_PLUGIN_DIR/${url##*/}" ]] || run git clone --depth 1 "$url" "$ZSH_PLUGIN_DIR/${url##*/}"
+        done
         ok "Packages done"
     fi
 fi
