@@ -1,0 +1,18 @@
+[Unit]
+Description=Virtual camera "Webcam Proxy": turns the real webcam on only while an app uses it
+# Needs the v4l2loopback module:
+# system/etc/modprobe.d/v4l2loopback.conf, system/etc/modules-load.d/v4l2loopback.conf
+#
+# Starts with WirePlumber instead of the Hyprland session, and before it: WirePlumber looks at
+# a camera only once, and the virtual one only looks like a camera while this script feeds it.
+# Otherwise PipeWire apps (Discord) don't list it.
+Before=wireplumber.service
+
+[Service]
+Type=notify
+ExecStart=%h/.config/hypr/scripts/webcam-proxy.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=wireplumber.service

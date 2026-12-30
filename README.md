@@ -80,6 +80,7 @@ dotfiles/
 | `desktop.sh` | Virtual desktops: switches all monitors together (new / next / prev / go N / move N); `list` shows all desktops and their windows (alias `desktops`); `reset` moves every window back to desktop 1 |
 | `recording-trim.sh` | Post-save script of Noctalia's screen recorder: cuts the first 1.5 s (gpu-screen-recorder's audio stutters while starting), re-encoded on the GPU; replays untouched, log in `~/.cache/recording-trim.log` |
 | `hs80-micmute.py` | Background helper for the Corsair HS80 MAX: flipping the mic up/down mutes/unmutes it in PipeWire, pressing the volume wheel plays/pauses media (see Notes) |
+| `webcam-proxy.py` | Virtual camera "Webcam Proxy" for Discord & co., turns the real webcam on only while an app uses it (see Notes) |
 | `minimized-windows.sh` | Background helper: mutes minimized windows, deletes their snapshots on restore/close/logout, cleans leftovers at login |
 | `bongocat-fit.sh` | Stretches the Bongo Cat window over a monitor (by name or left-to-right number) |
 | `xwayland-primary.sh` | Makes a monitor the XWayland primary (X11 games open there; fixes Bongo Cat's monitor list) |
@@ -123,7 +124,8 @@ sudo pacman -S --needed greetd noctalia-greeter
 **Used by the scripts**
 
 ```bash
-sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo python
+sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo python \
+    v4l2loopback-dkms linux-headers ffmpeg
 ```
 
 | Package | Needed for |
@@ -135,7 +137,8 @@ sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng xdotool xor
 | `libpulse` | `pactl`, muting minimized windows (works with PipeWire) |
 | `procps-ng` | `ps`, finding a window's child processes |
 | `xdotool`, `xorg-xwininfo` | `tuxblox-mapwindows`, showing TuxBlox's hidden Wine windows |
-| `python` | `hs80-micmute.py`, the headset's flip-to-mute |
+| `python` | `hs80-micmute.py`, the headset's flip-to-mute; `webcam-proxy.py` |
+| `v4l2loopback-dkms`, `linux-headers`, `ffmpeg` | `webcam-proxy.py`, the virtual camera (`linux-lts-headers` too for the LTS kernel) |
 
 **Apps referenced in the config**
 
@@ -220,7 +223,7 @@ Running it again is safe.
 mkdir -p ~/.config/nvim ~/.config/fastfetch ~/.config/noctalia ~/Pictures ~/.local/share/noctalia/plugins ~/.local/bin ~/.config/systemd/user ~/.local/share/icons ~/.icons
 
 stow hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tuxblox cursors noctalia-theme
-systemctl --user enable easyeffects.service hs80-micmute.service steam-silent-shortcuts.service
+systemctl --user enable easyeffects.service hs80-micmute.service steam-silent-shortcuts.service webcam-proxy.service
 chmod +x hypr/.config/hypr/scripts/*.sh hypr/.config/hypr/scripts/*.py scripts/*.sh tuxblox/.local/bin/*
 
 # Qt app theming, Noctalia + EasyEffects settings (also runs scripts/theme-apply.py)
@@ -400,6 +403,7 @@ starts it through `hyprland-session.target`.
 |---|---|
 | `easyeffects.service` | EasyEffects in the background (`--hide-window`) |
 | `hs80-micmute.service` | Corsair HS80 MAX flip-to-mute and volume-wheel play/pause (`hs80-micmute.py`) |
+| `webcam-proxy.service` | Virtual camera "Webcam Proxy" (`webcam-proxy.py`); starts right before WirePlumber instead of with the Hyprland session |
 | `steam-silent-shortcuts.service` | Adds `-silent` to Steam's game shortcuts |
 
 Check them with `systemctl --user status <name>`, logs with `journalctl --user -u <name>`.
@@ -434,6 +438,14 @@ gone, `stow --restow systemd` brings it back.
   PipeWire, including EasyEffects' processed mic, and releasing a wheel press plays / pauses
   media (`noctalia msg media toggle`). Needs
   `system/etc/udev/rules.d/70-corsair-hs80.rules` (read access to the receiver), applied by `install.sh --system`. `hs80-micmute.py --debug` prints the raw reports.
+- **Webcam**: pick "Webcam Proxy" in Discord instead of the real camera. It reads the webcam's
+  compressed format (MJPG, 1280x720 at 30 fps), which many webcams need for a smooth picture.
+  `webcam-proxy.service` keeps the virtual camera listed all the time, but the real webcam (and
+  its light) is only on while an app streams from it, plus 2 seconds. One app at a time, like
+  a real webcam. Other webcam or size: `systemctl --user edit webcam-proxy.service`, settings
+  at the top of `webcam-proxy.py`. Needs the v4l2loopback config in `system/etc`. New Discord
+  versions list PipeWire's cameras, and WirePlumber only recognizes the virtual one if the proxy
+  was running first. If it's missing: `systemctl --user restart wireplumber`, then restart Discord.
 - **Keyboard**: the ROCCAT Vulcan AIMO's extra `-1` interface is disabled in `conf/input.lua`,
   it could get a stuck Caps Lock of its own.
 

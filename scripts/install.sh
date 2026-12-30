@@ -29,7 +29,7 @@ BACKUP="$HOME/.cache/dotfiles-backup-$(date +%Y%m%d-%H%M%S)"
 STOW_PACKAGES=(hypr kitty nvim zsh fastfetch helium systemd wallpapers noctalia-plugins tuxblox cursors noctalia-theme)
 
 # systemd user services from the systemd/ package (started with every Hyprland session)
-USER_SERVICES=(easyeffects.service hs80-micmute.service steam-silent-shortcuts.service)
+USER_SERVICES=(easyeffects.service hs80-micmute.service steam-silent-shortcuts.service webcam-proxy.service)
 
 # Created before stowing, so stow links only what's below them and doesn't turn these
 # folders into symlinks (other programs keep their own files there)
@@ -73,6 +73,8 @@ SYSTEM_PACKAGES=(
     networkmanager bluez bluez-utils cups avahi
     # login screen
     greetd noctalia-greeter
+    # virtual camera (webcam-proxy.py); the module is built for both kernels, linux-lts-headers is above
+    v4l2loopback-dkms linux-headers
 )
 AUR_PACKAGES=(helium-browser-bin ttf-meslo-nerd-font-powerlevel10k openlinkhub gpu-screen-recorder)
 
@@ -503,7 +505,7 @@ if $do_system; then
             no-root) warn "/${sys_files[$i]}: couldn't find the root partition, left alone" ;;
         esac
     done
-    plan "Then, depending on what changed: rebuild the boot images (+ Secure Boot signing), reload sysctl / udev, restart zram"
+    plan "Then, depending on what changed: rebuild the boot images (+ Secure Boot signing), reload sysctl / udev, restart zram, load the virtual camera"
     (( ${#to_enable[@]} )) && plan "Enable services: ${to_enable[*]}" && changes=$((changes + 1))
     $greeter_setup && plan "Set up Noctalia Greeter (noctalia-greeter-apply-appearance --setup-system)" && changes=$((changes + 1))
     $dm_switch && plan "Login screen: ${dm_now:-none} -> greetd + Noctalia Greeter, from the next boot (asks again)" && changes=$((changes + 1))
@@ -516,7 +518,7 @@ if $do_system; then
         ok "Everything is already up to date"
         STAGE_DONE[$current]=applied
     elif apply_stage; then
-        rebuild_boot=false reload_sysctl=false restart_zram=false reload_udev=false
+        rebuild_boot=false reload_sysctl=false restart_zram=false reload_udev=false load_camera=false
         for i in "${!sys_files[@]}"; do
             rel="${sys_files[$i]}" dest="/${sys_files[$i]}"
             case "${sys_states[$i]}" in
@@ -544,6 +546,7 @@ if $do_system; then
                     etc/sysctl.d/*) reload_sysctl=true ;;
                     etc/systemd/zram-generator.conf) restart_zram=true ;;
                     etc/udev/rules.d/*) reload_udev=true ;;
+                    etc/modprobe.d/v4l2loopback.conf|etc/modules-load.d/v4l2loopback.conf) load_camera=true ;;
                 esac
             else
                 skip "$dest left as it is"
@@ -563,6 +566,11 @@ if $do_system; then
             info "Reloading udev rules (headset mic mute)"
             run sudo udevadm control --reload
             run sudo udevadm trigger --subsystem-match=hidraw
+        fi
+        if $load_camera; then
+            info "Loading the virtual camera (v4l2loopback)"
+            run sudo modprobe v4l2loopback ||
+                warn "Couldn't load it, probably a kernel update is waiting for a reboot: it loads at the next boot"
         fi
         if $restart_zram; then
             info "Starting zram swap"
