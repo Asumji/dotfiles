@@ -5,7 +5,7 @@
 -- hl.bind(...) line as its description.
 
 local terminal    = "kitty"
-local fileManager = "dolphin"
+local fileManager = "luciole"
 local browser     = "helium-browser"
 
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier

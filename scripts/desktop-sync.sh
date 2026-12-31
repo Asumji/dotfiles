@@ -24,7 +24,7 @@ ITEMS=(
     # ---- App theming (Crimson Orbit): Qt apps via qt6ct + Kvantum, KDE apps, GTK apps ----
     "$HOME/.config|qt6ct|apptheme/config"                                         # Qt style (Kvantum), icons, fonts
     "$HOME/.config/Kvantum|kvantum.kvconfig|apptheme/config/Kvantum"              # selected Kvantum theme
-    "$HOME/.config|dolphinrc|apptheme/config"                                     # Dolphin
+    "$HOME/.config/luciole|settings.toml|apptheme/config/luciole"                 # Luciole (file manager) settings
     "$HOME/.config|easyeffectsrc|apptheme/config"                                 # EasyEffects window colors
     "$HOME/.config/gtk-3.0|settings.ini|apptheme/config/gtk-3.0"                  # GTK 3: adw-gtk3-dark, icons, font
     "$HOME/.config/gtk-4.0|settings.ini|apptheme/config/gtk-4.0"                  # GTK 4: dark, icons, font

@@ -1,0 +1,5 @@
+schema_version = 1
+
+[browser]
+show_hidden = true
+show_sidebar = true

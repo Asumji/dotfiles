@@ -104,7 +104,7 @@ hl.window_rule({
 
 ---- Qt apps follow the Crimson Orbit look ----
 -- qt6ct sets the style (Kvantum, Crimson Orbit theme), icons and fonts for Qt apps;
--- KDE apps like Dolphin also read their colors from kdeglobals. GTK apps: adw-gtk3-dark.
+-- KDE apps like EasyEffects also read their colors from kdeglobals. GTK apps: adw-gtk3-dark.
 -- All of it lives in the dotfiles under apptheme/ (copied by desktop-sync.sh).
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 

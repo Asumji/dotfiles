@@ -51,8 +51,8 @@ PACMAN_PACKAGES=(
     hyprland noctalia kitty neovim zsh zsh-theme-powerlevel10k fastfetch git stow base-devel
     xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
     # App theming (Crimson Orbit): qt6ct + Kvantum for Qt apps, Breeze icons, adw-gtk3 for GTK
-    # apps, more image formats in Dolphin
-    qt6ct kvantum breeze-icons adw-gtk-theme kimageformats
+    # apps
+    qt6ct kvantum breeze-icons adw-gtk-theme
     # used by the scripts
     jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo python alsa-utils
     # theme-apply.py rebuilds the cursor in the palette's colors (rsvg-convert)
@@ -60,7 +60,7 @@ PACMAN_PACKAGES=(
     # Noctalia screen recorder plugin (ffmpeg: recording-trim.sh)
     slurp ffmpeg
     # apps referenced in the config
-    dolphin steam easyeffects kwallet kwallet-pam libsecret
+    luciole gvfs steam easyeffects kwallet kwallet-pam libsecret
     # other apps
     avidemux-qt tailscale
 )
@@ -389,9 +389,9 @@ if $do_import; then
         pgrep -x easyeffects >/dev/null && running+=(EasyEffects)
 
         plan "Copy the repo's settings into place (desktop-sync.sh import): app theming (qt6ct, Kvantum,"
-        printf '    Dolphin colors, GTK dark theme), Noctalia (bar, plugins, theme, desktop widgets), EasyEffects (effects, presets)\n'
-        plan "Color the Qt/KDE apps, Hyprland borders and the cursor from Noctalia's palette (theme-apply.py)"
-        plan "Tell GTK 4 / portal apps to use the dark theme (gsettings), open folders in Dolphin"
+        printf '    Luciole settings, GTK dark theme), Noctalia (bar, plugins, theme, desktop widgets), EasyEffects (effects, presets)\n'
+        plan "Color the Qt/KDE apps, Luciole, Hyprland borders and the cursor from Noctalia's palette (theme-apply.py)"
+        plan "Tell GTK 4 / portal apps to use the dark theme (gsettings), open folders in Luciole"
         plan "Back up your current files to ~/.cache/desktop-config-backup-<date> first"
         (( ${#running[@]} )) && plan "Stop ${running[*]} while copying, then start them again"
         if (( ${#differ[@]} )); then
@@ -429,8 +429,8 @@ if $do_import; then
                 run gsettings set org.gnome.desktop.interface icon-theme breeze-dark
                 run gsettings set org.gnome.desktop.interface cursor-theme CrimsonOrbit-Live
             fi
-            # Folders opened by apps (xdg-open) go to Dolphin, not kitty
-            command -v xdg-mime >/dev/null && run xdg-mime default org.kde.dolphin.desktop inode/directory
+            # Folders opened by apps (xdg-open) go to Luciole, not kitty
+            command -v xdg-mime >/dev/null && run xdg-mime default dev.noctalia.luciole.desktop inode/directory
             ok "Settings imported"
         fi
     fi
@@ -665,8 +665,8 @@ TODO+=(
       sudo mkinitcpio -P    (signs the kernel images too)
       sudo sbctl verify     then turn Secure Boot on, and back up /var/lib/sbctl somewhere safe"
     "Windows drive (read-only on purpose, works even when Windows left it marked dirty): add to /etc/fstab
-      UUID=<from lsblk -f>  /mnt/windows  ntfs-3g  ro,uid=1000,gid=1000,umask=022,nofail  0 0
-      (needs ntfs-3g; remount with the zsh alias mntWin)"
+      UUID=<from lsblk -f>  /mnt/windows  ntfs-3g  ro,uid=1000,gid=1000,umask=022,nofail,x-gvfs-show,x-gvfs-name=Windows  0 0
+      (needs ntfs-3g; x-gvfs-show lists it in Luciole; remount with the zsh alias mntWin)"
     "Hostname (if this is a new machine): sudo hostnamectl set-hostname NAME"
     "OpenLinkHub: set up your Corsair devices (RGB, profiles) again in its web UI"
     "Bongo Cat: Steam → Properties → Launch Options: %command% -monitor 3 (keeps it on the HP)"

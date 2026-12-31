@@ -1,0 +1,43 @@
+# Luciole (file manager) colours of the Crimson Orbit look, as a template.
+#
+# scripts/theme-apply.py recolours this file with Noctalia's current palette and writes the
+# result to ~/.config/luciole/colors.toml (not in git). Luciole applies it live. Edit the
+# colours here, then run: python3 ~/dotfiles/scripts/theme-apply.py
+# Used with Settings -> Appearance -> Theme -> Color Scheme: Automatic (the default).
+[colors]
+# accent: icons, buttons; the container is the selection
+primary = "#d73f4e"
+on_primary = "#ffffff"
+primary_container = "#a1313f"
+on_primary_container = "#ffffff"
+
+secondary = "#ff9a96"
+on_secondary = "#0a1520"
+secondary_container = "#5b3040"
+on_secondary_container = "#e4e7ee"
+
+tertiary = "#d79bb0"
+on_tertiary = "#0a1520"
+tertiary_container = "#5b3040"
+on_tertiary_container = "#e4e7ee"
+
+# errors keep their red with every palette (KEEP in theme-apply.py)
+error = "#ff5c6c"
+on_error = "#0a1520"
+error_container = "#5a1a24"
+on_error_container = "#ffd9dc"
+
+# window, sidebar, menus
+surface = "#0a1520"
+surface_container_low = "#0e1a28"
+surface_container = "#132030"
+surface_container_high = "#1a2536"
+surface_container_highest = "#26344a"
+on_surface = "#e4e7ee"
+on_surface_variant = "#8d96a8"
+
+outline_variant = "#26344a"
+hover = "#1f2b3d"
+on_hover = "#e4e7ee"
+shadow = "#000000"
+scrim = "#000000"

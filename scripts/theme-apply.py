@@ -60,6 +60,7 @@ SOURCES = [
     ("apptheme/config/Kvantum/CrimsonOrbit/CrimsonOrbit.kvconfig", "~/.config/Kvantum/CrimsonOrbit/CrimsonOrbit.kvconfig", "hex"),
     ("apptheme/config/Kvantum/CrimsonOrbit/CrimsonOrbit.svg", "~/.config/Kvantum/CrimsonOrbit/CrimsonOrbit.svg", "hex"),
     ("theme/hypr-colors.lua", "~/.config/hypr/conf/theme_colors.lua", "hypr"),
+    ("theme/luciole-colors.toml", "~/.config/luciole/colors.toml", "hex"),
 ]
 HYPR_OUTPUT = "~/.config/hypr/conf/theme_colors.lua"
 
@@ -125,7 +126,8 @@ WALLPAPER_PALETTES = {"CrimsonOrbit.jpg": "CrimsonOrbit"}
 
 ACCENT_ROLES = ["primary"]
 NEUTRAL_ROLES = ["surface", "surface_container", "outline_variant", "on_surface_variant", "on_surface"]
-KEEP = {"#ff5c6c", "#5fd39a", "#f0b35a"}   # error / success / warning: keep their meaning
+KEEP = {"#ff5c6c", "#5fd39a", "#f0b35a",    # error / success / warning: keep their meaning
+        "#5a1a24", "#ffd9dc"}               # ... and Luciole's error boxes
 NEUTRAL_CHROMA = 0.06                       # below this a colour counts as a (tinted) grey
 ACCENT_HUE_RANGE = 45                       # degrees around the accent's hue
 
@@ -499,7 +501,7 @@ def main():
     print(f"Palette: {path}")
     print("Updated: " + (", ".join(c.replace(HOME, "~") for c in changed) if changed else "nothing (already up to date)"))
     if any("Kvantum" in c or "kdeglobals" in c or "color-schemes" in c for c in changed):
-        print("Restart open Qt/KDE apps (Dolphin, EasyEffects, ...) to see their new colours.")
+        print("Restart open Qt/KDE apps (EasyEffects, ...) to see their new colours.")
     return 0
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ three monitors.
 | Login screen | greetd + Noctalia Greeter: same wallpaper, colors and monitor layout as the shell; unlocks KWallet with the login password |
 | Colors from the wallpaper | The Crimson Orbit colors of the apps, Hyprland borders and the cursor follow Noctalia's palette: change the wallpaper (with wallpaper colors on) and everything is recolored; pick the `CrimsonOrbit` palette for the original look (see [Colors from Noctalia's palette](#colors-from-noctalias-palette)) |
 | Cursor | Crimson Orbit: near-black glass cursors with a faint crimson edge (`cursors/`, built by `scripts/build-cursors.py`), used by Hyprland, GTK, Qt and XWayland; rebuilt in the palette's colors as `CrimsonOrbit-Live` |
-| App theming | Qt apps (Dolphin & co.) in Crimson Orbit through qt6ct + Kvantum, GTK apps dark with adw-gtk3; no Plasma involved (copied, see [Noctalia, app theming and EasyEffects](#noctalia-app-theming-and-easyeffects-copied-not-linked)) |
+| App theming | Qt apps in Crimson Orbit through qt6ct + Kvantum, GTK apps dark with adw-gtk3; no Plasma involved (copied, see [Noctalia, app theming and EasyEffects](#noctalia-app-theming-and-easyeffects-copied-not-linked)) |
 | kitty | MesloLGS NF 10, 40 % transparent, cursor trail, right click pastes |
 | Neovim | Minimal `init.lua`: 4-wide indentation with spaces, see-through background with a trace of grey (its opacity, 0.8, is set in kitty.conf: `transparent_background_colors`) |
 | fastfetch | Boxed layout with hardware / software / desktop / uptime sections and OS age (based on [harilvfs](https://github.com/harilvfs/fastfetch), `old-days` branch; disks moved above memory so the tree stays connected with any number of drives) |
@@ -26,7 +26,7 @@ three monitors.
 
 ```
 dotfiles/
-├── hypr/               stow package -> ~/.config/hypr
+├── hypr/               stow package -> ~/.config/hypr, ~/.config/xdg-desktop-portal (file picker)
 │   └── .config/hypr/
 │       ├── hyprland.lua          entry point, loads conf/*
 │       ├── conf/                 monitor, autostart, binds, windowrules, theme, ...
@@ -46,7 +46,8 @@ dotfiles/
 ├── system/             files for /etc, applied by install.sh --system (see system/README.md)
 ├── apptheme/           Qt/GTK app theming: qt6ct, Kvantum, kdeglobals, GTK settings (desktop-sync.sh,
 │                       the color files are templates for theme-apply.py)
-├── theme/              hypr-colors.lua: Hyprland colors, template for theme-apply.py
+├── theme/              hypr-colors.lua, luciole-colors.toml: Hyprland and Luciole colors, templates
+│                       for theme-apply.py
 ├── noctalia/           copy of Noctalia's settings     (desktop-sync.sh), per-wallpaper/: widget
 │                       layout and palette style per wallpaper (theme-apply.py --wallpaper)
 ├── easyeffects/        copy of EasyEffects' settings  (desktop-sync.sh)
@@ -66,7 +67,7 @@ dotfiles/
 | `monitor.lua` | Monitor layout DELL (DP-1) / MSI (HDMI-A-2, main) / HP (DP-2), workspaces of the virtual desktops |
 | `autostart.lua` | Everything started at login (see [Autostart](#autostart)) |
 | `binds.lua` | Keybinds (see [Keybinds](#keybinds)) |
-| `windowrules.lua` | Noctalia settings window, blur layers, Bongo Cat overlay |
+| `windowrules.lua` | Noctalia settings window, file picker, blur layers, Bongo Cat overlay |
 | `crimson_orbit.lua` | Theme: colors, borders, gaps, blur, shadows, animations, Qt apps use qt6ct (Kvantum style); loads `theme_colors.lua` (colors from Noctalia's palette, generated) last. Remove its `require` in `hyprland.lua` to revert |
 | `misc.lua`, `general.lua`, `decoration.lua`, `animations.lua`, `input.lua`, `layouts.lua`, `gestures.lua`, `environments.lua` | Base settings |
 
@@ -105,15 +106,14 @@ git clone --depth 1 https://github.com/zsh-users/zsh-autosuggestions ~/.config/.
 **App theming**
 
 ```bash
-sudo pacman -S --needed qt6ct kvantum breeze-icons adw-gtk-theme kimageformats librsvg
+sudo pacman -S --needed qt6ct kvantum breeze-icons adw-gtk-theme librsvg
 ```
 
 `qt6ct` (`QT_QPA_PLATFORMTHEME=qt6ct` in `crimson_orbit.lua`) gives Qt apps the Kvantum
-style with the Crimson Orbit theme, Breeze Dark icons and Inter. KDE apps like Dolphin also
+style with the Crimson Orbit theme, Breeze Dark icons and Inter. KDE apps like EasyEffects also
 read their colors and "kitty as terminal" from `kdeglobals`. GTK apps use `adw-gtk3-dark`
-(install.sh also sets it with `gsettings` for GTK 4 and portal apps). `kimageformats`: more
-image previews in Dolphin. install.sh also makes Dolphin the default for folders
-(`xdg-mime default org.kde.dolphin.desktop inode/directory`); without it apps open folders in kitty.
+(install.sh also sets it with `gsettings` for GTK 4 and portal apps). install.sh also makes Luciole the default for folders
+(`xdg-mime default dev.noctalia.luciole.desktop inode/directory`); without it apps open folders in kitty.
 
 **Login screen** (installed and switched to by `install.sh --system`)
 
@@ -144,10 +144,14 @@ sudo pacman -S --needed jq socat grim xorg-xrandr libpulse procps-ng xdotool xor
 **Apps referenced in the config**
 
 ```bash
-sudo pacman -S --needed dolphin steam easyeffects kwallet kwallet-pam libsecret
+sudo pacman -S --needed luciole gvfs steam easyeffects kwallet kwallet-pam libsecret
 yay -S helium-browser-bin openlinkhub gpu-screen-recorder   # AUR: Helium browser (default browser), Corsair device service, screen recorder
 ```
 
+- `luciole`: file manager by the Noctalia team; `gvfs` gives it the trash, drives and network
+  folders. It hides fstab drives outside `/media`; the option `x-gvfs-show` shows them.
+  It is also the Open / Save dialog of apps that use the desktop portal
+  (`hypr/.config/xdg-desktop-portal/hyprland-portals.conf`; GTK's dialog is the fallback).
 - `kwallet-pam`: unlocks KWallet with the login password (greetd's PAM file in `system/`,
   `pam_kwallet_init` in Hyprland), so apps (e.g. Claude) find a keyring. Helium is told to
   always use it (`helium/`), otherwise it may pick another keyring and log you out of every site
@@ -260,7 +264,7 @@ stow's symlinks with plain files. So their files are **copied** by `scripts/desk
 ```
 
 Covered: Noctalia's `settings.toml` (bar, theme, plugins, wallpaper, desktop widgets, lock
-screen), the app theming (`apptheme/`: qt6ct, Dolphin, EasyEffects' window colors, GTK 3/4
+screen), the app theming (`apptheme/`: qt6ct, Luciole, EasyEffects' window colors, GTK 3/4
 settings), and EasyEffects' effects and presets (`easyeffects/`: mic high-pass + noise
 reduction against the 50 Hz hum). Not covered on purpose: monitor arrangement
 (machine-specific), KWallet.
@@ -286,6 +290,7 @@ How it works:
    the success / warning / error colors stay as they are. It writes:
    - `~/.config/kdeglobals` and `~/.local/share/color-schemes/CrimsonOrbit.colors` (KDE apps)
    - `~/.config/Kvantum/CrimsonOrbit/` (Qt apps)
+   - `~/.config/luciole/colors.toml` (Luciole, changes live; from `theme/luciole-colors.toml`)
    - `~/.config/hypr/conf/theme_colors.lua` (borders, glow, shadows; from `theme/hypr-colors.lua`,
      not in git) and reloads Hyprland
    - the cursor theme `~/.local/share/icons/CrimsonOrbit-Live` (rebuilt only when its colors
@@ -315,7 +320,7 @@ adding them to `PER_WALLPAPER_KEYS`. Everything is keyed by file name, so renami
 loses its settings (rename its files too). With different wallpapers per monitor, the last one changed decides.
 
 To change a color of the theme itself, edit it in the repo's file (`apptheme/...`,
-`theme/hypr-colors.lua`) and run `theme-apply.py`. Not affected: kitty (default colors),
+`theme/...`) and run `theme-apply.py`. Not affected: kitty (default colors),
 GTK apps (adw-gtk3's own colors), the login screen (run `noctalia msg greeter-sync` after
 changing the wallpaper) and the colors picked for Noctalia's desktop widgets.
 
@@ -355,7 +360,7 @@ filters, e.g. `shortcuts minim`.
 | Keys | Action |
 |---|---|
 | SUPER + Return | kitty |
-| SUPER + E | Dolphin |
+| SUPER + E | Luciole (file manager) |
 | SUPER + B | Helium |
 
 **Windows**

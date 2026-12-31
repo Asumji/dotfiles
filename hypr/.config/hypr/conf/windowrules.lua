@@ -4,6 +4,15 @@ hl.window_rule({
     size = "monitor_w*0.5625 monitor_h*0.85",
 })
 
+-- Open / Save dialogs (Luciole as file picker, see xdg-desktop-portal/hyprland-portals.conf)
+hl.window_rule({
+    name  = "file-picker",
+    match = { class = "^dev\\.noctalia\\.luciole-chooser$" },
+    float  = true,
+    center = true,
+    size   = "monitor_w*0.5 monitor_h*0.6",
+})
+
 hl.layer_rule({
     name = "noctalia-blur",
     match = {
