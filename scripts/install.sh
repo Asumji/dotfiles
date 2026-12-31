@@ -54,7 +54,7 @@ PACMAN_PACKAGES=(
     # apps, more image formats in Dolphin
     qt6ct kvantum breeze-icons adw-gtk-theme kimageformats
     # used by the scripts
-    jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo python
+    jq socat grim xorg-xrandr libpulse procps-ng xdotool xorg-xwininfo python alsa-utils
     # theme-apply.py rebuilds the cursor in the palette's colors (rsvg-convert)
     librsvg
     # Noctalia screen recorder plugin (ffmpeg: recording-trim.sh)
