@@ -78,6 +78,10 @@ SYSTEM_PACKAGES=(
 )
 AUR_PACKAGES=(helium-browser-bin ttf-meslo-nerd-font-powerlevel10k openlinkhub gpu-screen-recorder)
 
+# Autoclicker: my fork of clickr (any key as the hotkey, saved settings), built from its PKGBUILD
+CLICKR_PACKAGE=clickr-asumji
+CLICKR_REPO=https://github.com/Asumji/clickr.git
+
 # zsh plugins, cloned into ZSH_PLUGIN_DIR (sourced in zsh/.zshrc)
 ZSH_PLUGIN_DIR="$HOME/.config/.zsh/plugins"
 ZSH_PLUGINS=(https://github.com/zsh-users/zsh-autosuggestions)
@@ -234,6 +238,12 @@ if $do_packages; then
     printf '    %s%s%s\n' "$D" "${pkgs[*]}" "$R" | fold -s -w 92 | sed '2,$s/^/    /'
     [[ -z "$aur_helper" ]] && plan "No AUR helper found: build yay from the AUR"
     plan "Install from the AUR with ${aur_helper:-yay}: ${AUR_PACKAGES[*]}"
+    clickr_missing=true
+    pacman -Qq "$CLICKR_PACKAGE" >/dev/null 2>&1 && clickr_missing=false
+    input_group=false
+    [[ " $(id -nG "$USER") " == *" input "* ]] || input_group=true
+    $clickr_missing && plan "Build and install the autoclicker clickr from $CLICKR_REPO"
+    $input_group && plan "Add $USER to the input group, needed by clickr (asks again)"
     plan "Clone the zsh plugins into ${ZSH_PLUGIN_DIR/#$HOME/\~} (existing ones are skipped): ${ZSH_PLUGINS[*]##*/}"
 
     if apply_stage; then
@@ -251,6 +261,28 @@ if $do_packages; then
         else
             warn "yay couldn't be built, skipped the AUR packages"
             todo "Install from the AUR: ${AUR_PACKAGES[*]}"
+        fi
+        if $clickr_missing; then
+            info "Building clickr"
+            tmp=$(mktemp -d)
+            # -r: removes Rust again if it was only installed for this build
+            if run git clone --depth 1 "$CLICKR_REPO" "$tmp/clickr" &&
+                { $dry_run || (cd "$tmp/clickr/packaging/arch" && makepkg -sir --noconfirm); }; then
+                $dry_run || ok "clickr installed"
+            else
+                warn "clickr couldn't be built, skipped"
+                todo "Install the autoclicker: git clone $CLICKR_REPO, then makepkg -si in clickr/packaging/arch"
+            fi
+            rm -rf "$tmp"
+        fi
+        if $input_group; then
+            info "clickr's hotkey needs the input group. It lets every program you run read all key presses."
+            if confirm "Add $USER to the input group?"; then
+                run sudo usermod -aG input "$USER"
+                todo "Log out and back in, so clickr can use the input group"
+            else
+                skip "Not added: clickr won't start clicking until you do (sudo usermod -aG input $USER)"
+            fi
         fi
         run mkdir -p "$ZSH_PLUGIN_DIR"
         for url in "${ZSH_PLUGINS[@]}"; do

@@ -90,7 +90,7 @@ dotfiles/
 
 ## Dependencies
 
-All from the official repos unless marked **AUR**.
+All from the official repos unless marked **AUR** (or, for clickr, built from my fork).
 
 **Core**
 
@@ -170,6 +170,17 @@ sudo pacman -S --needed avidemux-qt tailscale
   (if needed, also turn off VDPAU under HW Accel)
 - `tailscale`: VPN between my devices; `tailscaled` is enabled by the install script, connect
   with `sudo tailscale up`
+- `clickr`: autoclicker for the terminal, [my fork](https://github.com/Asumji/clickr) with any
+  key or mouse button as the hotkey and saved settings. Not in the repos or the AUR: the install
+  script builds it, by hand:
+
+  ```bash
+  git clone https://github.com/Asumji/clickr.git && cd clickr/packaging/arch && makepkg -si
+  sudo usermod -aG input $USER   # then log out and back in
+  ```
+
+  The `input` group is needed for the global hotkey. It also lets every program you run read
+  all key presses.
 
 **Fonts**
 
